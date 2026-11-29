@@ -293,6 +293,7 @@ Turn on **VPP Mode** (`input_boolean.alphaess_helper_vpp_mode`) while an externa
 - Force Charging, Force Discharging, Force Export, Force Import, Manual Dispatch, Excess Export and Peak Shaving refuse to start: they switch back off and post a notification;
 - the slider updates (power, duration, cutoff SoC, dispatch mode, PV switch) and the Excess Export, Force Import and Peak Shaving pause logic make no Modbus writes;
 - the manual **Dispatch Reset Full** button still writes the reset block (it ends the external command until the service sends its next one).
+- changing an inverter setting (charging or discharging cutoff SoC, max feed to grid, charging and discharging time control and periods, date and time) still writes it: these are your own limits, not dispatch commands.
 
 Turning VPP Mode on while a Home Assistant dispatch is running clears that dispatch once and releases its helpers. A dispatch is coming from outside Home Assistant when the Dispatch card shows `Dispatch Start = 1` while none of the Home Assistant helpers is on.
 

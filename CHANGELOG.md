@@ -9,6 +9,15 @@ into Added, Changed, Removed, Fixed and Security. From 10.10.0 on, versions foll
 
 ## [Unreleased]
 
+### Fixed
+
+- The inverter settings (charging and discharging cutoff SoC, max feed to grid, charging and discharging time
+  control and periods) are written only when a user changes them, the register cannot be read, or the new value
+  differs from the register. The value a helper copies from the inverter is no longer written straight back, so a
+  misread register no longer becomes a setting.
+- Synchronise Date & Time writes to the configured Modbus slave ID (`alphaess_modbus_slaveId`) instead of a
+  fixed 85.
+
 ## [10.11.1] - 2026-11-27
 
 ### Changed

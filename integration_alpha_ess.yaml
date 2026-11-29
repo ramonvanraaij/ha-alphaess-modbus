@@ -2712,6 +2712,16 @@ automation:
       - trigger: state
         entity_id:
           - input_number.alphaess_helper_charging_cutoff_soc
+    # Write a change made by a user, any change while the register cannot be read, or one that differs from the
+    # register. The Update ... automation copies the register into the helper; writing that copy back would turn a
+    # misread register into a setting. The other setting writers (discharging cutoff SoC, max feed to grid, charging
+    # discharging control and periods) follow the same rule.
+    conditions:
+      - condition: template
+        value_template: >-
+          {{ trigger.to_state.context.user_id is not none
+             or not (states('sensor.alphaess_charging_cutoff_soc') | is_number)
+             or (states('input_number.alphaess_helper_charging_cutoff_soc') | int) != (states('sensor.alphaess_charging_cutoff_soc') | int) }}
     actions:
       - action: modbus.write_register
         data:
@@ -2746,6 +2756,13 @@ automation:
       - trigger: state
         entity_id:
           - input_number.alphaess_helper_discharging_cutoff_soc
+    # Skip the write-back of the register value (see AlphaESS Charging Cutoff SoC).
+    conditions:
+      - condition: template
+        value_template: >-
+          {{ trigger.to_state.context.user_id is not none
+             or not (states('sensor.alphaess_discharging_cutoff_soc') | is_number)
+             or (states('input_number.alphaess_helper_discharging_cutoff_soc') | int) != (states('sensor.alphaess_discharging_cutoff_soc') | int) }}
     actions:
       - action: modbus.write_register
         data:
@@ -2780,6 +2797,13 @@ automation:
       - trigger: state
         entity_id:
           - input_number.alphaess_helper_max_feed_to_grid
+    # Skip the write-back of the register value (see AlphaESS Charging Cutoff SoC).
+    conditions:
+      - condition: template
+        value_template: >-
+          {{ trigger.to_state.context.user_id is not none
+             or not (states('sensor.alphaess_max_feed_to_grid') | is_number)
+             or (states('input_number.alphaess_helper_max_feed_to_grid') | int) != (states('sensor.alphaess_max_feed_to_grid') | int) }}
     actions:
       - action: modbus.write_register
         data:
@@ -2819,21 +2843,21 @@ automation:
         data:
           hub: modbuspvsystem
           address: 0x0740
-          slave: 85
+          slave: !secret alphaess_modbus_slaveId
           value:
             - "{{ (('%02x'|format(now().year|int-2000)) + ('%02x'|format(now().month|int))) | int(base=16) }}"
       - action: modbus.write_register
         data:
           hub: modbuspvsystem
           address: 0x0741
-          slave: 85
+          slave: !secret alphaess_modbus_slaveId
           value:
             - "{{ (('%02x'|format(now().day|int)) + ('%02x'|format(now().hour|int))) | int(base=16) }}"
       - action: modbus.write_register
         data:
           hub: modbuspvsystem
           address: 0x0742
-          slave: 85
+          slave: !secret alphaess_modbus_slaveId
           value:
             - "{{ (('%02x'|format(now().minute|int)) + ('%02x'|format(now().second|int))) | int(base=16) }}"
     mode: single
@@ -2879,6 +2903,16 @@ automation:
       - trigger: state
         entity_id:
           - input_select.alphaess_helper_charging_discharging_settings
+    # Skip the write-back of the register value (see AlphaESS Charging Cutoff SoC).
+    conditions:
+      - condition: template
+        value_template: >-
+          {% set options = ['Disable', 'Enable Grid Charging Battery', 'Enable Battery Discharge Time Control',
+                            'Enable Grid Charging Battery & Battery Discharge Time Control'] %}
+          {% set reg = states('sensor.alphaess_charging_time_period_control') %}
+          {{ trigger.to_state.context.user_id is not none
+             or reg not in ['0', '1', '2', '3']
+             or options[reg | int] != states('input_select.alphaess_helper_charging_discharging_settings') }}
     actions:
       - action: modbus.write_register
         data:
@@ -2975,6 +3009,15 @@ automation:
       - trigger: state
         entity_id:
           - input_datetime.alphaess_helper_charging_period_2_stop
+    # Skip the write-back of the register value (see AlphaESS Charging Cutoff SoC).
+    conditions:
+      - condition: template
+        value_template: >-
+          {% set reg = 'sensor.' ~ trigger.entity_id.split('.')[1] | replace('alphaess_helper_', 'alphaess_') %}
+          {{ trigger.to_state.context.user_id is not none
+             or not (states(reg ~ '_hour') | is_number and states(reg ~ '_minute') | is_number)
+             or state_attr(trigger.entity_id, 'hour') != states(reg ~ '_hour') | int
+             or state_attr(trigger.entity_id, 'minute') != states(reg ~ '_minute') | int }}
     actions:
       - action: modbus.write_register
         data:
@@ -3050,6 +3093,15 @@ automation:
       - trigger: state
         entity_id:
           - input_datetime.alphaess_helper_discharging_period_2_stop
+    # Skip the write-back of the register value (see AlphaESS Charging Cutoff SoC).
+    conditions:
+      - condition: template
+        value_template: >-
+          {% set reg = 'sensor.' ~ trigger.entity_id.split('.')[1] | replace('alphaess_helper_', 'alphaess_') %}
+          {{ trigger.to_state.context.user_id is not none
+             or not (states(reg ~ '_hour') | is_number and states(reg ~ '_minute') | is_number)
+             or state_attr(trigger.entity_id, 'hour') != states(reg ~ '_hour') | int
+             or state_attr(trigger.entity_id, 'minute') != states(reg ~ '_minute') | int }}
     actions:
       - action: modbus.write_register
         data:
