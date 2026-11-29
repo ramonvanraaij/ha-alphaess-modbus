@@ -9,6 +9,8 @@ into Added, Changed, Removed, Fixed and Security. From 10.10.0 on, versions foll
 
 ## [Unreleased]
 
+## [10.11.2] - 2026-11-29
+
 ### Fixed
 
 - The inverter settings (charging and discharging cutoff SoC, max feed to grid, charging and discharging time
@@ -17,6 +19,10 @@ into Added, Changed, Removed, Fixed and Security. From 10.10.0 on, versions foll
   misread register no longer becomes a setting.
 - Synchronise Date & Time writes to the configured Modbus slave ID (`alphaess_modbus_slaveId`) instead of a
   fixed 85.
+
+### Changed
+
+- README: the VPP Mode section says that changing an inverter setting still writes it while VPP Mode is on.
 
 ## [10.11.1] - 2026-11-27
 
@@ -850,7 +856,8 @@ Extensive refactor and stabilization for SMILE-G3-T10.
 
 - Took initial copy from https://github.com/snitzelweck92/homeassistant_alphaess_modbus_tcp
 
-[Unreleased]: https://github.com/ramonvanraaij/ha-alphaess-modbus/compare/v10.11.1...HEAD
+[Unreleased]: https://github.com/ramonvanraaij/ha-alphaess-modbus/compare/v10.11.2...HEAD
+[10.11.2]: https://github.com/ramonvanraaij/ha-alphaess-modbus/compare/v10.11.1...v10.11.2
 [10.11.1]: https://github.com/ramonvanraaij/ha-alphaess-modbus/compare/v10.11.0...v10.11.1
 [10.11.0]: https://github.com/ramonvanraaij/ha-alphaess-modbus/compare/v10.10.0...v10.11.0
 [10.10.0]: https://github.com/ramonvanraaij/ha-alphaess-modbus/compare/v10.9...v10.10.0
