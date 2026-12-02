@@ -9,6 +9,17 @@ into Added, Changed, Removed, Fixed and Security. From 10.10.0 on, versions foll
 
 ## [Unreleased]
 
+### Added
+
+- `docs/app-settings.md`: what the toggles on the AlphaESS app's Inverter Settings and Other Settings screens do, and
+  why "The three phases are unbalanced" does not change a Dutch energy bill, also after net metering ends.
+- README: the inverter keeps grid charging plus the backup circuit below the breaker rating set in the app minus 2 A.
+
+### Changed
+
+- `docs/`: the SMILE-G3-T installation manual is the T4-T15 edition V06 (2026-10-23), renamed
+  `alphaess_manual_inverter_smile_g3_t4_t15.pdf`.
+
 ## [10.11.2] - 2026-11-29
 
 ### Fixed

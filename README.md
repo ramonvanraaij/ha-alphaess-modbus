@@ -127,7 +127,7 @@ If you run a model not on this list, the integration may still work; please open
 | `alphaess_view.yaml`          | Dashboard (Lovelace) configuration                                       |
 | `power_diagram.yaml`          | ApexCharts power flow diagram (the Power Diagram Today view)             |
 | `power_diagram_extended.yaml` | All six power diagram views (see [Power Diagrams](#-power-diagrams))     |
-| `docs/`                       | AlphaESS datasheets and Modbus protocol documentation                    |
+| `docs/`                       | AlphaESS datasheets and Modbus protocol documentation, and the [app settings guide](docs/app-settings.md) |
 | `screenshots/`                | Dashboard, power diagram and Energy dashboard screenshots for this README |
 | [`CHANGELOG.md`](./CHANGELOG.md) | Release notes and change history                                       |
 | [`LICENSE.md`](./LICENSE.md)  | BSD 3-Clause license text and upstream-attribution note                   |
@@ -322,6 +322,12 @@ The dashboard (`alphaess_view.yaml`) is organized into the following sections:
 | Dispatch          | `input_boolean.alphaess_helper_dispatch`          | Manual dispatch with user-configured power, mode, SoC, duration, and PV switch. The SoC parameter is only honoured when Mode 2 (SOC Control) is selected; for other modes it is forced to 0. |
 | VPP Mode          | `input_boolean.alphaess_helper_vpp_mode`          | Turn on while an external controller (supplier VPP, cloud battery trading) owns the dispatch registers; Home Assistant then makes no dispatch writes of its own. See [VPP Mode](#-vpp-mode-external-control). |
 
+**Grid charging limit:** the inverter keeps its grid charging plus the backup circuit's current below the grid side
+circuit breaker rating set in the AlphaESS app minus 2 A (IOM manual V06, "Electrical Connection"). Force Charging,
+Force Import, Mode 7 and a VPP charge can therefore charge slower than requested on a smaller model or while backup
+loads run. A SMILE-G3-T10 on the recommended 32 A breaker is not limited: its grid side carries at most 21.7 A. The
+app's settings are explained in [`docs/app-settings.md`](docs/app-settings.md).
+
 #### How the force modes are implemented
 
 All force-mode helpers above (Force Charging, Force Discharging, Force Export, Force Import, Excess Export, Peak Shaving) write **Dispatch Mode 2 (State of Charge Control)** to register `0x0885`. The desired behaviour is achieved by computing the Active Power parameter (`0x0881`/`0x0882`, 32000 offset) and the SOC target (`0x0886`) per mode, not by switching to a different dispatch-mode number. This keeps the inverter in a single, well-tested mode while using the standard 32000-offset signed-power convention to express charge or discharge intent. The dispatch duration is the user-configured slider for the four Force modes and Manual Dispatch, or a fixed 5 minutes for Excess Export and Peak Shaving. Either way it acts as a dead-man's-switch (see below).
@@ -475,6 +481,10 @@ Registers `0x2200-0x2221` and `0x2250-0x225D` provide controls for the inverter'
 ## 📚 Documentation
 
 The `docs/` directory contains official AlphaESS technical documentation. Filenames have been standardized for consistency.
+
+[`docs/app-settings.md`](docs/app-settings.md) is not an AlphaESS document: it explains the toggles on the AlphaESS
+app's Inverter Settings and Other Settings screens, and why "The three phases are unbalanced" does not change a Dutch
+energy bill.
 
 | Filename | Description |
 | -------- | ----------- |
