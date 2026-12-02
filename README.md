@@ -484,7 +484,7 @@ The `docs/` directory contains official AlphaESS technical documentation. Filena
 | [`alphaess_modbus_rtu_tcp.pdf`](./docs/alphaess_modbus_rtu_tcp.pdf) | Modbus RTU vs TCP implementation guide |
 | [`alphaess_modbus_register_map_table.pdf`](./docs/alphaess_modbus_register_map_table.pdf) | Summary table of register addresses |
 | [`alphaess_datasheet_inverter_smile_g3_t4_t10.pdf`](./docs/alphaess_datasheet_inverter_smile_g3_t4_t10.pdf) | SMILE G3 T-series inverter technical datasheet (T4 / T5 / T6 / T8 / T10) |
-| [`alphaess_manual_inverter_smile_g3_t4_t10.pdf`](./docs/alphaess_manual_inverter_smile_g3_t4_t10.pdf) | Installation, Operation & Maintenance Manual for the SMILE G3 T-series (V07) |
+| [`alphaess_manual_inverter_smile_g3_t4_t15.pdf`](./docs/alphaess_manual_inverter_smile_g3_t4_t15.pdf) | Installation, Operation & Maintenance Manual for the SMILE-G3-T4 to T15 inverters and SMILE-G3-BAT-3.8S / 4.5S / 9.3S batteries (V06, 2026-10-23) |
 | [`alphaess_datasheet_battery_smile_g3_9.3s.pdf`](./docs/alphaess_datasheet_battery_smile_g3_9.3s.pdf) | SMILE-G3-BAT-9.3S battery datasheet |
 | [`alphaess_manual_battery_smile_g3_bat_10.1p.pdf`](./docs/alphaess_manual_battery_smile_g3_bat_10.1p.pdf) | Quick Installation Guide for the SMILE-G3-BAT-10.1P battery module |
 | [`alphaess_datasheet_ev_charger_smile_g3_evct11.pdf`](./docs/alphaess_datasheet_ev_charger_smile_g3_evct11.pdf) | EVCT11 Wallbox technical datasheet |
