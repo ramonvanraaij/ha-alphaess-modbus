@@ -19,6 +19,8 @@ into Added, Changed, Removed, Fixed and Security. From 10.10.0 on, versions foll
 
 - `docs/`: the SMILE-G3-T installation manual is the T4-T15 edition V06 (2026-10-23), renamed
   `alphaess_manual_inverter_smile_g3_t4_t15.pdf`.
+- The duration sliders (Force Charging, Force Discharging, Force Export, Force Import, Dispatch and Excess Export
+  Duration) go up to 720 minutes instead of 480, as in upstream 11.8.
 
 ## [10.11.2] - 2026-11-29
 

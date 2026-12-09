@@ -2357,7 +2357,7 @@ input_number:
     name: AlphaESS Force Charging Duration
     # initial: 120
     min: 0
-    max: 480
+    max: 720
     icon: mdi:clock-time-eight-outline
     unit_of_measurement: "min"
     mode: slider
@@ -2390,7 +2390,7 @@ input_number:
     name: AlphaESS Force Discharging Duration
     # initial: 120
     min: 0
-    max: 480
+    max: 720
     icon: mdi:clock-time-eight-outline
     unit_of_measurement: "min"
     mode: slider
@@ -2423,7 +2423,7 @@ input_number:
     name: AlphaESS Force Export Duration
     # initial: 120
     min: 0
-    max: 480
+    max: 720
     icon: mdi:clock-time-eight-outline
     unit_of_measurement: "min"
     mode: slider
@@ -2456,7 +2456,7 @@ input_number:
     name: AlphaESS Force Import Duration
     # initial: 120
     min: 0
-    max: 480
+    max: 720
     icon: mdi:clock-time-eight-outline
     unit_of_measurement: "min"
     mode: slider
@@ -2489,7 +2489,7 @@ input_number:
     name: AlphaESS Dispatch Duration
     # initial: 120
     min: 0
-    max: 480
+    max: 720
     icon: mdi:clock-time-eight-outline
     unit_of_measurement: "min"
     mode: slider
@@ -2541,7 +2541,7 @@ input_number:
     name: AlphaESS Excess Export Duration
     # initial: 0
     min: 0
-    max: 480
+    max: 720
     icon: mdi:clock-time-eight-outline
     unit_of_measurement: "min"
     mode: slider
