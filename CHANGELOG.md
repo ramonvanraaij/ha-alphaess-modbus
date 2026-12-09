@@ -9,6 +9,8 @@ into Added, Changed, Removed, Fixed and Security. From 10.10.0 on, versions foll
 
 ## [Unreleased]
 
+## [10.12.0] - 2026-12-09
+
 ### Added
 
 - `docs/app-settings.md`: what the toggles on the AlphaESS app's Inverter Settings and Other Settings screens do, and
@@ -869,7 +871,8 @@ Extensive refactor and stabilization for SMILE-G3-T10.
 
 - Took initial copy from https://github.com/snitzelweck92/homeassistant_alphaess_modbus_tcp
 
-[Unreleased]: https://github.com/ramonvanraaij/ha-alphaess-modbus/compare/v10.11.2...HEAD
+[Unreleased]: https://github.com/ramonvanraaij/ha-alphaess-modbus/compare/v10.12.0...HEAD
+[10.12.0]: https://github.com/ramonvanraaij/ha-alphaess-modbus/compare/v10.11.2...v10.12.0
 [10.11.2]: https://github.com/ramonvanraaij/ha-alphaess-modbus/compare/v10.11.1...v10.11.2
 [10.11.1]: https://github.com/ramonvanraaij/ha-alphaess-modbus/compare/v10.11.0...v10.11.1
 [10.11.0]: https://github.com/ramonvanraaij/ha-alphaess-modbus/compare/v10.10.0...v10.11.0
