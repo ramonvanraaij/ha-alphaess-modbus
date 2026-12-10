@@ -1,7 +1,7 @@
 # AlphaESS App Settings
 
-The **Inverter Settings** and **Other Settings** screens of the AlphaESS app hold toggles that AlphaESS does not
-describe in the [installation manual V06](alphaess_manual_inverter_smile_g3_t4_t15.pdf) or on
+The **Inverter Settings**, **Other Settings** and **Feed & Buy Power** screens of the AlphaESS app hold settings that
+AlphaESS does not describe in the [installation manual V06](alphaess_manual_inverter_smile_g3_t4_t15.pdf) or on
 [docs.alphaess.com](https://docs.alphaess.com/) (checked 2026-12-02). This page collects what the
 [register parameter list](alphaess_modbus_register_parameter_list.pdf), the manuals and measurements on the tested
 setup show about each one. The tested setup is a SMILE-G3-T10 with a Back-up Box PLUS as its grid meter, on a
@@ -20,14 +20,20 @@ Most of these fields are grayed out in the end-user view: only the installer acc
 | Installation Mode | `0x0805` System mode (1 AC, 2 DC, 3 Hybrid), `sensor.alphaess_system_mode` | DC: the PV array is on the inverter's own PV inputs. AC: a separate PV inverter. Hybrid: both. | DC; `0x0805` reads 2. |
 | AC-Coupled PV Capacity | `0x0803` PV Capacity of Grid Inverter (W), `sensor.alphaess_pv_capacity_of_grid_inverter` | The kWp of a separate PV inverter. | 0: no separate PV inverter. |
 | DC-Coupled PV Capacity | `0x0801` PV Capacity Storage (W), `sensor.alphaess_pv_capacity_storage` | The kWp of the PV array on the inverter's PV inputs. "Storage" in the register name means the storage (hybrid) inverter, as opposed to the separate grid inverter of `0x0803`, not the battery. The Max Feed to Grid percentage (`0x0800`) is a share of it. The battery sits on its own battery port (BAT+/BAT-), not on a PV input, and has its own read-only register, `0x0119` Battery capacity. | Held 18.6, the battery's kWh, instead of the array's 10.8 kWp; corrected to 10800 W over Modbus, after which the app showed 10.8 as well. Check that it shows your array, not your battery. Where the app field is installer only, `modbus.write_register` with address 2049 (`0x0801`) and value `[0, <watts>]` writes it. |
-| Specification of grid side circuit breaker of storage system | - | The rating of the breaker on the inverter's grid-side AC cable, not the main connection fuse. The inverter keeps its grid charging plus the backup circuit's current below this rating minus 2 A (manual V06, "Electrical Connection"). | 32 A, the manual's recommendation for a T10, whose grid side carries at most 21.7 A; not checked against the installed breaker. The 3x25A main connection fuses are a different protection. |
-| The three phases are unbalanced | Likely `0x0811` Three phase unbalance mode enable (0 off, 1 on); `0x0574` Three unbalance en reports it. Unverified. | Lets the inverter put out different power on each phase. See [below](#the-three-phases-are-unbalanced). | Off. |
+| Specification of grid side circuit breaker of storage system | - | The rating of the breaker on the inverter's grid-side AC cable, not the main connection fuse. Manual V06 ("Electrical Connection") says the inverter keeps its grid charging plus the backup circuit's current below this rating minus 2 A; on the tested setup the limit that acts is [Maximum Current from Grid](#feed--buy-power). | 32 A, the manual's recommendation for a T10, whose grid side carries at most 21.7 A; not checked against the installed breaker. The 3x25A main connection fuses are a different protection. |
+| The three phases are unbalanced | `0x0811` Three phase unbalance mode enable (0 off, 1 on); `0x0574` Three unbalance en reports it. A write to `0x0811` changes the setting, and the app and the AlphaESS portal follow. | Lets the inverter put out different power on each phase. Home Assistant's Three Phase Unbalance Mode switch reads and writes it. See [below](#the-three-phases-are-unbalanced). | On since 2026-12-10, written over Modbus. |
 | Phase sequence reversal | - | Not documented. | On, set by the installer; the inverter's and the grid meter's phase voltages match phase by phase. Leave it as set. |
 | Pv Meter Reversed | - | Reverses the PV meter's direction. | Off; no PV meter flow in DC mode. |
 | Grid Meter Reversed | - | Reverses the grid meter's direction. | Off. `sensor.alphaess_power_grid` reads positive while importing, as this integration expects. |
 | Battery-free mode | - | Not documented; the manual's "Battery Ready" scenario runs the inverter as a PV inverter before a battery is fitted. | Off. |
 | Apparent Power Enable | - | Not documented. | Off. |
-| Shadow Scan | - | Not documented. On other inverters such a scan sweeps the MPPT range to find the best point on a partly shaded string. | Off. Worth a try only for a string that is shaded part of the day. |
+| Shadow Scan | - | Not documented. On other inverters such a scan sweeps the MPPT range to find the best point on a partly shaded string. | Off. In the summer one string is shaded from about 14:00 to 17:00 and the other from about 18:30. The hourly string voltages show the tracker already moving to the lower peak under shade, and the 5-minute PV curve has no stretch where it stays on a wrong one, so a scan has little to gain there. |
+
+## Feed & Buy Power
+
+| Setting | Register | What it does | Tested setup |
+| --- | --- | --- | --- |
+| Maximum Current from Grid | - | With "Current Draw Current Limit" on, a grid charge keeps the busiest grid phase 5 A below this value. With the same power on each inverter phase, house load on that phase cuts the charge: each amp above the inverter's own share costs about 3 x 230 W = 0.7 kW. | 25 A, the main fuse rating; installer only. The busiest phase sat at 19.8-20.3 A for 3.3 of 24.4 hours of VPP grid charges (2026-11-30 to 2026-12-10). |
 
 ## Other Settings
 
@@ -57,7 +63,7 @@ per phase, so that each phase's grid flow is cancelled on its own. The
 where it "regulates the current or power of each phase independently" within limits the installer sets. Nothing says
 how it behaves while a VPP or a dispatch command controls the battery.
 
-### Measured on the tested setup
+### Measured with it off
 
 One week, 2026-11-25 to 2026-12-02, toggle off, from `sensor.alphaess_power_phase_a_grid`, `..._b_grid` and
 `..._c_grid` (positive = import):
@@ -97,15 +103,28 @@ supplier's daily data. Both meters register the netted figures.
 - The end of net metering (saldering) on 2027-01-01 stops subtracting the export register from the import register
   over the billing period. It does not change how the meter fills them.
 
+### Measured with it on
+
+- A VPP charge (dispatch mode 2, -4.1 kW, 2026-12-10) still drew the same power on each inverter phase, 1,310 W
+  within 5 W, while the grid phases carried 2.0, 1.4 and 1.3 kW.
+- A 5 kW dispatch discharge (mode 2, 2026-12-10) put out 1,642, 1,641 and 1,643 W per phase while the house drew 706,
+  81 and 30 W per phase, so the grid phases carried -935, -1,560 and -1,613 W. A 5 kW dispatch charge right after drew
+  1,680 W per phase within 3 W. In a fixed-power dispatch the setting changes nothing, in either direction.
+- Not measured yet: the inverter's own (self-consumption) mode with the setting on, as a supplier VPP keeps the tested
+  setup in dispatch mode, and a grid charge where the busiest phase reaches its limit, 5 A below
+  [Maximum Current from Grid](#feed--buy-power).
+
 ### Turning it on
 
 - **No billing gain** where the meter nets the phases, as above.
-- **Unknown behavior under a VPP or dispatch control.** If per-phase limits cut the total, the battery could deliver
-  less than the controller asks for.
+- **The reason to try it is charge and discharge power.** With the same power on each phase, the busiest phase
+  reaches its limit under [Maximum Current from Grid](#feed--buy-power) first and caps the whole charge. Different power per phase
+  could use the lighter phases, but the import still tops out at 3 x 20 A x 230 V = 13.8 kW, so a 5 kW house load
+  leaves at most about 8.8 kW for a grid charge either way.
 - **More current on one inverter phase,** up to 21.7 A on a T10; the breaker the manual recommends is sized for it.
 - **Less load on the busiest phase's main fuse and on the neutral.** On the tested setup L2 went above 25 A for
   1.1 minutes in that week, in bursts of 5 to 10 seconds, so this hardly matters there.
 
-The toggle stays off on the tested setup. Outside the Netherlands, check whether your meter nets the phases: compare a
-day of the per-phase sums with the export your meter registered. Where a meter registers each phase separately, the
-toggle can cut the billed import and export.
+The setting is on on the tested setup; in dispatch mode it makes no difference there. Outside the Netherlands, check
+whether your meter nets the phases: compare a day of the per-phase sums with the export your meter registered. Where a
+meter registers each phase separately, the toggle can cut the billed import and export.
