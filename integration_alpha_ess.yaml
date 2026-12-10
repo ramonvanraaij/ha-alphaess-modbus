@@ -417,6 +417,14 @@ modbus:
         scan_interval: 60
         scale: 1
 
+      # Three phase unbalance mode 0 = off / 1 = on (the app's "The three phases are unbalanced")
+      - name: AlphaESS Three Phase Unbalance Mode
+        unique_id: AlphaESS_Three_Phase_Unbalance_Mode
+        slave: !secret alphaess_modbus_slaveId
+        address: 0x0811
+        data_type: uint16
+        scan_interval: 60
+
       # IP Method 0 = DHCP/1 = Static
       - name: AlphaESS IP Method
         unique_id: AlphaESS_IP_Method
@@ -2196,6 +2204,11 @@ input_boolean:
     name: AlphaESS VPP Mode
     icon: mdi:transmission-tower
 
+# Helper for Three Phase Unbalance Mode: the app's "The three phases are unbalanced", register 0x0811
+  alphaess_helper_three_phase_unbalance_mode:
+    name: AlphaESS Three Phase Unbalance Mode
+    icon: mdi:scale-unbalanced
+
 # Helper for Excess Export
   alphaess_helper_excess_export:
     name: AlphaESS Excess Export
@@ -2714,8 +2727,8 @@ automation:
           - input_number.alphaess_helper_charging_cutoff_soc
     # Write a change made by a user, any change while the register cannot be read, or one that differs from the
     # register. The Update ... automation copies the register into the helper; writing that copy back would turn a
-    # misread register into a setting. The other setting writers (discharging cutoff SoC, max feed to grid, charging
-    # discharging control and periods) follow the same rule.
+    # misread register into a setting. The other setting writers (discharging cutoff SoC, max feed to grid, three phase
+    # unbalance mode, charging discharging control and periods) follow the same rule.
     conditions:
       - condition: template
         value_template: >-
@@ -2830,6 +2843,45 @@ automation:
           entity_id: input_number.alphaess_helper_max_feed_to_grid
         data:
           value: "{{ (states('sensor.alphaess_max_feed_to_grid')|int) }}"
+
+# Set Three Phase Unbalance Mode
+  - id: "AlphaESS_Three_Phase_Unbalance_Mode"
+    alias: AlphaESS Three Phase Unbalance Mode
+    triggers:
+      - trigger: state
+        entity_id:
+          - input_boolean.alphaess_helper_three_phase_unbalance_mode
+    # Skip the write-back of the register value (see AlphaESS Charging Cutoff SoC).
+    conditions:
+      - condition: template
+        value_template: >-
+          {{ trigger.to_state.context.user_id is not none
+             or not (states('sensor.alphaess_three_phase_unbalance_mode') | is_number)
+             or (1 if is_state('input_boolean.alphaess_helper_three_phase_unbalance_mode', 'on') else 0) != (states('sensor.alphaess_three_phase_unbalance_mode') | int) }}
+    actions:
+      - action: modbus.write_register
+        data:
+          hub: modbuspvsystem
+          address: 0x0811
+          slave: !secret alphaess_modbus_slaveId
+          value:
+            - "{{ 1 if is_state('input_boolean.alphaess_helper_three_phase_unbalance_mode', 'on') else 0 }}"
+    mode: single
+
+# Update Three Phase Unbalance Mode Switch
+  - id: "AlphaESS_Update_Three_Phase_Unbalance_Mode_Switch"
+    alias: "AlphaESS Update Three Phase Unbalance Mode Switch"
+    triggers:
+      - trigger: state
+        entity_id:
+          - sensor.alphaess_three_phase_unbalance_mode
+    conditions:
+      - condition: template
+        value_template: "{{ states('sensor.alphaess_three_phase_unbalance_mode') | is_number }}"
+    actions:
+      - action: "input_boolean.turn_{{ 'on' if (states('sensor.alphaess_three_phase_unbalance_mode') | int) == 1 else 'off' }}"
+        target:
+          entity_id: input_boolean.alphaess_helper_three_phase_unbalance_mode
 
 # Synchronise Date & Time
   - id: "AlphaESS_Synchronise_Date_Time"

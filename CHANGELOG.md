@@ -9,6 +9,13 @@ into Added, Changed, Removed, Fixed and Security. From 10.10.0 on, versions foll
 
 ## [Unreleased]
 
+### Added
+
+- A Three Phase Unbalance Mode switch (`input_boolean.alphaess_helper_three_phase_unbalance_mode`) for the app's "The
+  three phases are unbalanced" setting, register `0x0811`, which the app lets only an installer change. It follows the
+  inverter's setting and writes the register when you change it, and also while the register cannot be read (as after
+  a restart), like the other inverter settings.
+
 ### Changed
 
 - The power diagrams use the [Plotly Graph Card](https://github.com/dbuezas/lovelace-plotly-graph-card) instead of

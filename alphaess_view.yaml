@@ -301,6 +301,8 @@ views:
                 name: Max Feed to Grid
               - entity: sensor.alphaess_max_feed_to_grid
                 name: Max Feed to Grid
+              - entity: input_boolean.alphaess_helper_three_phase_unbalance_mode
+                name: Three Phase Unbalance Mode
               - entity: sensor.alphaess_power_grid
                 name: Power Grid
               - entity: sensor.alphaess_power_phase_a_grid

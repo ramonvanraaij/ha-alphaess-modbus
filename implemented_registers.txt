@@ -132,6 +132,7 @@
 0x080B  AlphaESS Subnet Mask
 0x080D  AlphaESS Gateway
 0x0810  AlphaESS Modbus Baud Rate
+0x0811  AlphaESS Three Phase Unbalance Mode
 0x084F  AlphaESS Charging Time Period Control
 0x0850  AlphaESS Discharging Cutoff SoC
 0x0851  AlphaESS Discharging Period 1 Start Hour

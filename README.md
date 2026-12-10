@@ -293,7 +293,7 @@ Turn on **VPP Mode** (`input_boolean.alphaess_helper_vpp_mode`) while an externa
 - Force Charging, Force Discharging, Force Export, Force Import, Manual Dispatch, Excess Export and Peak Shaving refuse to start: they switch back off and post a notification;
 - the slider updates (power, duration, cutoff SoC, dispatch mode, PV switch) and the Excess Export, Force Import and Peak Shaving pause logic make no Modbus writes;
 - the manual **Dispatch Reset Full** button still writes the reset block (it ends the external command until the service sends its next one).
-- changing an inverter setting (charging or discharging cutoff SoC, max feed to grid, charging and discharging time control and periods, date and time) still writes it: these are your own limits, not dispatch commands.
+- changing an inverter setting (charging or discharging cutoff SoC, max feed to grid, three phase unbalance mode, charging and discharging time control and periods, date and time) still writes it: these are your own limits, not dispatch commands.
 
 Turning VPP Mode on while a Home Assistant dispatch is running clears that dispatch once and releases its helpers. A dispatch is coming from outside Home Assistant when the Dispatch card shows `Dispatch Start = 1` while none of the Home Assistant helpers is on.
 
@@ -362,7 +362,9 @@ Shows the current state of all dispatch registers: mode, active power, reactive 
 
 ### 🔌 Grid
 
-Displays grid power (total and per-phase), voltage per phase, current per phase, grid frequency, and max feed-to-grid percentage.
+Displays grid power (total and per-phase), voltage per phase, current per phase, grid frequency, max feed-to-grid percentage, and the Three Phase Unbalance Mode switch.
+
+**Three Phase Unbalance Mode** (`input_boolean.alphaess_helper_three_phase_unbalance_mode`) is the app's "The three phases are unbalanced" (register `0x0811`), which the app lets only an installer change: on lets a three-phase inverter put out different power on each phase. The switch follows the inverter's setting and writes the register when you change it, and also while the register cannot be read (as after a restart), like the other inverter settings. See [`docs/app-settings.md`](docs/app-settings.md#the-three-phases-are-unbalanced).
 
 ### 🔋 Battery
 
