@@ -5924,19 +5924,21 @@ template:
         {{ names.get(mode, 'Unknown (' ~ mode ~ ')') }}
       availability: "{{ has_value('sensor.alphaess_inverter_work_mode') }}"
 # Power Diagram
-    - name: AlphaESS Current House Load ApexCharts
+# The unique IDs keep their old _apexcharts ending, so an update keeps each sensor's entity ID and history; a fresh
+# install gets sensor.alphaess_*_diagram from the names, the IDs the power diagram files read.
+    - name: AlphaESS Current House Load Diagram
       unique_id: alphaess_current_house_load_apexcharts
       unit_of_measurement: kW
       device_class: power
       state_class: measurement
       state: "{{ states('sensor.alphaess_current_house_load_filtered') | float(states('sensor.alphaess_current_house_load') | float(0)) / 1000 }}"
-    - name: AlphaESS Power Grid ApexCharts
+    - name: AlphaESS Power Grid Diagram
       unique_id: alphaess_power_grid_apexcharts
       unit_of_measurement: kW
       device_class: power
       state_class: measurement
       state: "{{ states('sensor.alphaess_power_grid') | float(0) / 1000 }}"
-    - name: AlphaESS Power Grid Consumption ApexCharts
+    - name: AlphaESS Power Grid Consumption Diagram
       unique_id: alphaess_power_grid_consumption_apexcharts
       unit_of_measurement: kW
       device_class: power
@@ -5944,7 +5946,7 @@ template:
       state: >
         {% set v = states('sensor.alphaess_power_grid') | float(0) %}
         {{ (v / 1000) if v > 0 else 0 }}
-    - name: AlphaESS Power Grid Feed-In ApexCharts
+    - name: AlphaESS Power Grid Feed-In Diagram
       unique_id: alphaess_power_grid_feed_in_apexcharts
       unit_of_measurement: kW
       device_class: power
@@ -5952,43 +5954,43 @@ template:
       state: >
         {% set v = states('sensor.alphaess_power_grid') | float(0) %}
         {{ (-v / 1000) if v < 0 else 0 }}
-    - name: AlphaESS Current PV Production ApexCharts
+    - name: AlphaESS Current PV Production Diagram
       unique_id: alphaess_current_pv_production_apexcharts
       unit_of_measurement: kW
       device_class: power
       state_class: measurement
       state: "{{ states('sensor.alphaess_current_pv_production_filtered') | float(states('sensor.alphaess_current_pv_production') | float(0)) / 1000 }}"
-    - name: AlphaESS PV1 Power ApexCharts
+    - name: AlphaESS PV1 Power Diagram
       unique_id: alphaess_pv1_power_apexcharts
       unit_of_measurement: kW
       device_class: power
       state_class: measurement
       state: "{{ states('sensor.alphaess_pv1_power') | float(0) / 1000 }}"
-    - name: AlphaESS PV2 Power ApexCharts
+    - name: AlphaESS PV2 Power Diagram
       unique_id: alphaess_pv2_power_apexcharts
       unit_of_measurement: kW
       device_class: power
       state_class: measurement
       state: "{{ states('sensor.alphaess_pv2_power') | float(0) / 1000 }}"
-    - name: AlphaESS PV3 Power ApexCharts
+    - name: AlphaESS PV3 Power Diagram
       unique_id: alphaess_pv3_power_apexcharts
       unit_of_measurement: kW
       device_class: power
       state_class: measurement
       state: "{{ states('sensor.alphaess_pv3_power') | float(0) / 1000 }}"
-    - name: AlphaESS PV4 Power ApexCharts
+    - name: AlphaESS PV4 Power Diagram
       unique_id: alphaess_pv4_power_apexcharts
       unit_of_measurement: kW
       device_class: power
       state_class: measurement
       state: "{{ states('sensor.alphaess_pv4_power') | float(0) / 1000 }}"
-    - name: AlphaESS Power Battery ApexCharts
+    - name: AlphaESS Power Battery Diagram
       unique_id: alphaess_power_battery_apexcharts
       unit_of_measurement: kW
       device_class: power
       state_class: measurement
       state: "{{ states('sensor.alphaess_power_battery') | float(0) / 1000 }}"
-    - name: AlphaESS Excess Power ApexCharts
+    - name: AlphaESS Excess Power Diagram
       unique_id: alphaess_excess_power_apexcharts
       unit_of_measurement: kW
       device_class: power

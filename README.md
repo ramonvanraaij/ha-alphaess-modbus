@@ -19,7 +19,7 @@ Everything runs locally over Modbus TCP - no cloud dependency. The integration c
 *   **📊 Full monitoring:** PV strings, battery, grid (per-phase), energy statistics, firmware/system info, grid safety settings, and every warning/fault register.
 *   **🎛️ Dispatch control:** force charge/discharge/export/import, excess-export and peak-shaving helpers built on the inverter's dispatch register block, with power sliders, cutoff SoC, and durations.
 *   **🛡️ Safety architecture:** mutual exclusion between force modes, dead-man's-switch dispatch durations, a full register reset on startup, connection loss, or timer expiry, and a VPP Mode that stops Home Assistant from writing the dispatch registers while an external controller is in charge.
-*   **🖼️ Interactive dashboard:** complete Lovelace view plus ApexCharts power-flow diagrams (standard and extended).
+*   **🖼️ Interactive dashboard:** complete Lovelace view plus Plotly power-flow diagrams (standard and extended).
 *   **📚 Primary documentation included:** official AlphaESS datasheets, manuals, and Modbus protocol references in [`docs/`](docs/).
 
 ---
@@ -50,22 +50,22 @@ Everything runs locally over Modbus TCP - no cloud dependency. The integration c
 
 ### 📈 Power Diagrams
 
-`power_diagram.yaml` holds the Power Diagram Today view; `power_diagram_extended.yaml` holds it plus the five views below. All are ApexCharts panel views.
+`power_diagram.yaml` holds the Power Diagram Today view; `power_diagram_extended.yaml` holds it plus the five views below. All are panel views with the [Plotly Graph Card](https://github.com/dbuezas/lovelace-plotly-graph-card), in which you can zoom and pan. Why Plotly and not apexcharts-card? Upstream moved its diagrams to Plotly in 11.9, and I follow upstream here so its later diagram changes port over as they are. Two differences: I keep the diagram sensors' unique IDs, so an update keeps their history (see the [changelog](CHANGELOG.md)), and I draw Feed-In in full in the day views where upstream clips it at 6 kW, because a 10 kW inverter feeds in more than that.
 
 | View | Time window | Series |
 | --- | --- | --- |
-| Power Diagram Today | 22:00 the evening before until midnight (26 h) | Battery SoC, house load, PV, grid consumption and feed-in, 5-minute averages |
+| Power Diagram Today | 22:00 the evening before until midnight (26 h) | Battery SoC, house load, PV, grid consumption and feed-in, the last value every 5 minutes |
 | Power Diagram Yesterday | The same 26 h, one day earlier | As above |
 | Power Diagram 3 Day | 22:00 three evenings ago until midnight (74 h) | As above |
-| String Detail Today | As Power Diagram Today | Total PV and each PV string |
-| Instant Power Diagram | The current hour | Battery, load, PV, grid and excess power, 1-second averages |
+| String Detail Today | As Power Diagram Today | Total PV, PV1 (labeled Ground) and PV2 (labeled Roof) |
+| Instant Power Diagram | The current hour | Battery, load, PV, grid and excess power, every reading |
 | Instant Power Diagram Hi-Res | The last 2 minutes | As above |
 
-The Yesterday and 3 Day views read raw history, so the recorder has to keep at least 3 days (`purge_keep_days`; the Home Assistant default is 10).
+The Yesterday and 3 Day views read raw history, so the recorder has to keep at least 4 days (`purge_keep_days`; the Home Assistant default is 10): the 3 Day view reaches back 74 hours.
 
-![Power Diagram - 24 hours of 5-minute averages](screenshots/power-diagram.png)
+![Power Diagram - 26 hours, the last value every 5 minutes](screenshots/power-diagram.png)
 
-![Power Diagram - 48 hours of 5-minute averages](screenshots/power-diagram-48h.png)
+![Power Diagram 3 Day - 74 hours, the last value every 5 minutes](screenshots/power-diagram-3-day.png)
 
 ![String Detail - total PV and the two strings](screenshots/string-detail.png)
 
@@ -125,7 +125,7 @@ If you run a model not on this list, the integration may still work; please open
 | ----------------------------- | ------------------------------------------------------------------------ |
 | `integration_alpha_ess.yaml`  | Core integration: Modbus sensors, template sensors, helpers, automations |
 | `alphaess_view.yaml`          | Dashboard (Lovelace) configuration                                       |
-| `power_diagram.yaml`          | ApexCharts power flow diagram (the Power Diagram Today view)             |
+| `power_diagram.yaml`          | Plotly power flow diagram (the Power Diagram Today view)                 |
 | `power_diagram_extended.yaml` | All six power diagram views (see [Power Diagrams](#-power-diagrams))     |
 | `docs/`                       | AlphaESS datasheets and Modbus protocol documentation, and the [app settings guide](docs/app-settings.md) |
 | `screenshots/`                | Dashboard, power diagram and Energy dashboard screenshots for this README |
@@ -141,8 +141,8 @@ If you run a model not on this list, the integration may still work; please open
 
 - Home Assistant with Modbus integration enabled
 - Network access to your AlphaESS inverter via Modbus TCP
-- [ApexCharts Card](https://github.com/RomRider/apexcharts-card) installed via HACS (for power diagrams)
-- Recorder history of at least 3 days for the Yesterday and 3 Day power diagrams (`recorder: purge_keep_days`, default 10)
+- [Plotly Graph Card](https://github.com/dbuezas/lovelace-plotly-graph-card) installed via HACS (for power diagrams)
+- Recorder history of at least 4 days for the Yesterday and 3 Day power diagrams (`recorder: purge_keep_days`, default 10)
 
 ### 🛠️ Setup
 
@@ -459,7 +459,7 @@ The integration creates several computed sensors:
 - **Self-Sufficiency Today:** `(Today's House Load - Today's Grid Consumption) / Today's House Load`, as a percentage of today's total load that was met without grid import. On days the battery is charged from the grid (e.g. via a scheduled charging period) and later discharged, that energy still counts as local supply, so this can read optimistically on grid-arbitrage days.
 - **Self-Consumption Today:** `(Today's PV Production - Today's Grid Feed-in) / Today's PV Production`, as a percentage of today's PV production that was used on-site rather than exported. Uses the main grid feed-in meter rather than the separate PV-meter feed-in register, since the latter reads zero on installations without a dedicated AC-side PV meter CT.
 - **Charging/Discharging periods:** Human-readable time window display
-- **ApexCharts sensors:** Scaled (kW) versions of power sensors for the power diagram
+- **Diagram sensors:** Scaled (kW) versions of power sensors for the power diagrams, as `sensor.alphaess_*_diagram`. An install from before 11.0.0 has them as `sensor.alphaess_*_apexcharts` until you rename them (see the [changelog](CHANGELOG.md)).
 
 ### 🚧 HHE MEC Only Features (Commented Out)
 
@@ -538,7 +538,7 @@ This project is a derivative work building on a chain of prior community contrib
 - **Markus Umrath** - 2024 fork and updates to the above ([repository](https://github.com/umrath/homeassistant_alphaess_modbus_tcp)).
 - **Axel Koegler / "Projects @ Hillview Lodge"** - extensive expansion of the Modbus register coverage, dispatch automations, and the Power Diagram pattern, published at [projects.hillviewlodge.ie/alphaess](https://projects.hillviewlodge.ie/alphaess/).
 - **Daniel Young (dxoverdy)** - `Alpha2MQTT` (GPL-3.0), credited by Hillview Lodge as inspiration for the Power Diagram concept ([repository](https://github.com/dxoverdy/Alpha2MQTT)). Only the visual concept is shared; no source code from `Alpha2MQTT` is copied or ported.
-- **RomRider** - `apexcharts-card` for Home Assistant, used to render the Power Diagram views ([repository](https://github.com/RomRider/apexcharts-card)).
+- **dbuezas** - `lovelace-plotly-graph-card` for Home Assistant, used to render the Power Diagram views ([repository](https://github.com/dbuezas/lovelace-plotly-graph-card)).
 
 ### 🔎 Additional research credits
 

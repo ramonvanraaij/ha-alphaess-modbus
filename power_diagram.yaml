@@ -13,146 +13,96 @@
 title: AlphaESS
 views:
   - theme: Backend-selected
+    type: panel
     title: Power Diagram Today
     path: power-diagram-today
-    type: panel
     cards:
-      - type: custom:apexcharts-card
-        apex_config:
+      - type: custom:plotly-graph
+        hours_to_show: 26
+        time_offset: |
+          $ex {
+            const ms_to_show = 24 * 60 * 60 * 1000;
+            const now_utc = Date.now() - new Date().getTimezoneOffset() * 60 * 1000;
+            return ms_to_show - now_utc % ms_to_show + 'ms'
+          }
+        refresh_interval: 60
+        defaults:
+          entity:
+            type: scatter
+            mode: lines
+            fill: tozeroy
+            extend_to_present: true
+            line:
+              shape: spline
+              width: 1.5
+        layout:
+          height: 600
+          showlegend: true
+          hovermode: x unified
           yaxis:
-            forceNiceScale: true
-          chart:
-            height: 600px
-          stroke:
-            width: 1.5
-            curve: smooth
-          annotations:
-            yaxis:
-              - 'y': 0
-                strokeDashArray: 0
-                borderWidth: 2
-        graph_span: 26h
-        span:
-          start: day
-          offset: '-2h'
-        all_series_config:
-          stroke_width: 1.5
-          opacity: 0.4
-          type: area
-          curve: smooth
-        now:
-          show: true
-          color: red
-        header:
-          show: false
-          title: Battery
-          show_states: true
-          colorize_states: true
-        series:
+            title: POWER
+            range:
+              - 0
+              - 15
+            dtick: 1
+            tickformat: .2f
+            ticksuffix: ' kW'
+            zeroline: true
+            zerolinewidth: 2
+          yaxis2:
+            title: BAT
+            overlaying: 'y'
+            side: right
+            range:
+              - 0
+              - 100
+            dtick: 10
+            tickformat: .0f
+            ticksuffix: ' %'
+            showgrid: false
+        entities:
           - entity: sensor.alphaess_soc_battery
             name: Battery
-            yaxis_id: battery
-            type: area
-            color: '#A0C770'
-            extend_to: now
-            curve: smooth
-            fill_raw: last
-            opacity: 0.6
-            group_by:
-              func: avg
-              duration: 5min
-            show:
-              legend_value: false
-          - entity: sensor.alphaess_current_house_load_apexcharts
-            float_precision: 2
+            yaxis: y2
+            line:
+              color: '#A0C770'
+            fillcolor: rgba(160,199,112,0.6)
+            hovertemplate: '%{y:.0f} %'
+            filters:
+              - resample: 5m
+          - entity: sensor.alphaess_current_house_load_diagram
             name: Load
-            yaxis_id: power
-            type: area
-            color: '#6FB6C6'
-            unit: kW
-            extend_to: now
-            curve: smooth
-            fill_raw: last
-            opacity: 0.6
-            group_by:
-              func: avg
-              duration: 5min
-            show:
-              legend_value: false
-          - entity: sensor.alphaess_current_pv_production_apexcharts
-            float_precision: 2
+            yaxis: 'y'
+            line:
+              color: '#6FB6C6'
+            fillcolor: rgba(111,182,198,0.6)
+            hovertemplate: '%{y:.2f} kW'
+            filters:
+              - resample: 5m
+          - entity: sensor.alphaess_current_pv_production_diagram
             name: PV
-            yaxis_id: power
-            type: area
-            color: '#FABF00'
-            unit: kW
-            extend_to: now
-            curve: smooth
-            fill_raw: last
-            opacity: 0.5
-            group_by:
-              func: avg
-              duration: 5min
-            show:
-              legend_value: false
-          - entity: sensor.alphaess_power_grid_consumption_apexcharts
-            float_precision: 2
+            yaxis: 'y'
+            line:
+              color: '#FABF00'
+            fillcolor: rgba(250,191,0,0.5)
+            hovertemplate: '%{y:.2f} kW'
+            filters:
+              - resample: 5m
+          - entity: sensor.alphaess_power_grid_consumption_diagram
             name: Grid Consumption
-            yaxis_id: power
-            type: area
-            color: '#C18349'
-            unit: kW
-            extend_to: now
-            curve: smooth
-            fill_raw: last
-            opacity: 0.3
-            group_by:
-              func: min
-              duration: 5min
-            show:
-              legend_value: false
-          - entity: sensor.alphaess_power_grid_feed_in_apexcharts
-            float_precision: 2
+            yaxis: 'y'
+            line:
+              color: '#C18349'
+            fillcolor: rgba(193,131,73,0.3)
+            hovertemplate: '%{y:.2f} kW'
+            filters:
+              - resample: 5m
+          - entity: sensor.alphaess_power_grid_feed_in_diagram
             name: Feed-In
-            max: 6
-            yaxis_id: power
-            type: area
-            color: '#DF681F'
-            unit: kW
-            extend_to: now
-            curve: smooth
-            fill_raw: last
-            opacity: 0.3
-            group_by:
-              func: avg
-              duration: 5min
-            show:
-              legend_value: false
-        yaxis:
-          - id: power
-            min: 0
-            max: 15
-            decimals: 2
-            apex_config:
-              tickAmount: 15
-              title:
-                text: POWER
-              labels:
-                formatter: |
-                  EVAL:function(value) {
-                    return value.toFixed(2).toString() + " kW";
-                  }
-          - id: battery
-            min: 0
-            max: 100
-            decimals: 0
-            opposite: true
-            apex_config:
-              tickAmount: 10
-              title:
-                text: BAT
-              labels:
-                formatter: |
-                  EVAL:function(value) {
-                    return value.toFixed(0).toString() + " %";
-                  }
+            yaxis: 'y'
+            line:
+              color: '#DF681F'
+            fillcolor: rgba(223,104,31,0.3)
+            hovertemplate: '%{y:.2f} kW'
+            filters:
+              - resample: 5m

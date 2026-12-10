@@ -9,6 +9,27 @@ into Added, Changed, Removed, Fixed and Security. From 10.10.0 on, versions foll
 
 ## [Unreleased]
 
+### Changed
+
+- The power diagrams use the [Plotly Graph Card](https://github.com/dbuezas/lovelace-plotly-graph-card) instead of
+  apexcharts-card, as upstream did in 11.9. The six views and their time windows stay the same, and you can now zoom
+  and pan. The day views draw the last value every 5 minutes instead of 5-minute averages (the minimum for grid
+  consumption), and the instant views draw every reading. Why switch now that apexcharts-card is not being archived
+  after all? I follow upstream here, so its later diagram changes port over as they are.
+- **Breaking:** the new diagram files read `sensor.alphaess_*_diagram`. The 11 template sensors behind them are named
+  `AlphaESS ... Diagram` instead of `AlphaESS ... ApexCharts`, as in upstream 11.9, so a fresh install gets those IDs.
+  An existing install keeps its `sensor.alphaess_*_apexcharts` entities and their history (the unique IDs stay as they
+  were), and the new views show nothing for them until you rename them in step 2. Upstream changed the unique IDs too,
+  which starts its diagrams with an empty history. After updating the package and restarting Home Assistant:
+  1. Install the Plotly Graph Card from HACS.
+  2. Rename each of the 11 `sensor.alphaess_*_apexcharts` entity IDs to the same ID ending in `_diagram` (Settings >
+     Devices & services > Entities, open the sensor, then its settings). Home Assistant moves the history and the
+     long-term statistics along.
+  3. Paste `power_diagram.yaml` or `power_diagram_extended.yaml` over your power diagram views; the old ApexCharts
+     views no longer find their sensors after step 2.
+  4. Remove apexcharts-card from HACS if no other card uses it.
+- I draw Feed-In in full in the day views; upstream clips it at 6 kW, and a 10 kW inverter feeds in more than that.
+
 ## [10.12.0] - 2026-12-09
 
 ### Added
