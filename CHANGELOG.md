@@ -9,6 +9,8 @@ into Added, Changed, Removed, Fixed and Security. From 10.10.0 on, versions foll
 
 ## [Unreleased]
 
+## [11.0.0] - 2026-12-10
+
 ### Added
 
 - A Three Phase Unbalance Mode switch (`input_boolean.alphaess_helper_three_phase_unbalance_mode`) for the app's "The
@@ -899,7 +901,8 @@ Extensive refactor and stabilization for SMILE-G3-T10.
 
 - Took initial copy from https://github.com/snitzelweck92/homeassistant_alphaess_modbus_tcp
 
-[Unreleased]: https://github.com/ramonvanraaij/ha-alphaess-modbus/compare/v10.12.0...HEAD
+[Unreleased]: https://github.com/ramonvanraaij/ha-alphaess-modbus/compare/v11.0.0...HEAD
+[11.0.0]: https://github.com/ramonvanraaij/ha-alphaess-modbus/compare/v10.12.0...v11.0.0
 [10.12.0]: https://github.com/ramonvanraaij/ha-alphaess-modbus/compare/v10.11.2...v10.12.0
 [10.11.2]: https://github.com/ramonvanraaij/ha-alphaess-modbus/compare/v10.11.1...v10.11.2
 [10.11.1]: https://github.com/ramonvanraaij/ha-alphaess-modbus/compare/v10.11.0...v10.11.1
