@@ -322,10 +322,12 @@ The dashboard (`alphaess_view.yaml`) is organized into the following sections:
 | Dispatch          | `input_boolean.alphaess_helper_dispatch`          | Manual dispatch with user-configured power, mode, SoC, duration, and PV switch. The SoC parameter is only honoured when Mode 2 (SOC Control) is selected; for other modes it is forced to 0. |
 | VPP Mode          | `input_boolean.alphaess_helper_vpp_mode`          | Turn on while an external controller (supplier VPP, cloud battery trading) owns the dispatch registers; Home Assistant then makes no dispatch writes of its own. See [VPP Mode](#-vpp-mode-external-control). |
 
-**Grid charging limit:** with "Current Draw Current Limit" on, a grid charge keeps the busiest grid phase 5 A below
-the AlphaESS app's Maximum Current from Grid (Feed & Buy Power screen, installer only, no Modbus register): 20 A on the
-tested setup's 25 A. The inverter draws the same power on each phase, also with "The three phases are unbalanced" on,
-so house load on the busiest phase cuts the charge: Force Charging, Force Import, Mode 7 and a VPP charge can charge
+**Grid charging limit:** with "Grid Import Current Limit" on (named "Current Draw Current Limit" before an app
+update), a grid charge keeps the busiest grid phase 5 A below the AlphaESS app's Maximum Current from Grid (Feed & Buy
+Power screen, the maximum current from the grid on each phase, installer only, no Modbus register): 20 A on the tested
+setup's 25 A. The inverter draws the same power on each phase, also with "The three phases are unbalanced" on, so
+house load on the busiest phase cuts the charge. On the tested setup a full 10 kW charge goes through only while that
+phase carries at most about 1.1 kW of house load. Force Charging, Force Import, Mode 7 and a VPP charge can charge
 slower than requested while the house draws, and the battery's own limit (`sensor.alphaess_battery_max_charge_power`,
 lower on cold cells) can cut it further. The app's settings are explained in
 [`docs/app-settings.md`](docs/app-settings.md#feed--buy-power).
@@ -366,7 +368,7 @@ Shows the current state of all dispatch registers: mode, active power, reactive 
 
 Displays grid power (total and per-phase), voltage per phase, current per phase, grid frequency, max feed-to-grid percentage, and the Three Phase Unbalance Mode switch.
 
-**Three Phase Unbalance Mode** (`input_boolean.alphaess_helper_three_phase_unbalance_mode`) is the app's "The three phases are unbalanced" (register `0x0811`), which the app lets only an installer change: on lets a three-phase inverter put out different power on each phase. The switch follows the inverter's setting and writes the register when you change it, and also while the register cannot be read (as after a restart), like the other inverter settings. See [`docs/app-settings.md`](docs/app-settings.md#the-three-phases-are-unbalanced).
+**Three Phase Unbalance Mode** (`input_boolean.alphaess_helper_three_phase_unbalance_mode`) is the app's "The three phases are unbalanced" (register `0x0811`), which the app lets only an installer change: on lets a three-phase inverter put out different power on each phase; on the tested setup it did so in Load Following but not in a fixed-power charge or discharge. The switch follows the inverter's setting and writes the register when you change it, and also while the register cannot be read (as after a restart), like the other inverter settings. See [`docs/app-settings.md`](docs/app-settings.md#the-three-phases-are-unbalanced).
 
 ### 🔋 Battery
 
