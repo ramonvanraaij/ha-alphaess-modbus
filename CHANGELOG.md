@@ -4,8 +4,10 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
-Releases up to 10.9 used a two-part version number; their entries are kept below as they were written, sorted
-into Added, Changed, Removed, Fixed and Security. From 10.10.0 on, versions follow Semantic Versioning.
+Releases up to 10.9 used a two-part version number; their entries are kept below as they were written, sorted into
+Added, Changed, Removed, Fixed and Security. Releases 0.1 to 10.7 are Axel Koegler's, from [his AlphaESS
+package](https://projects.hillviewlodge.ie/alphaess/), which this repository started from. From 10.10.0 on, versions
+follow Semantic Versioning.
 
 ## [Unreleased]
 
@@ -21,15 +23,17 @@ into Added, Changed, Removed, Fixed and Security. From 10.10.0 on, versions foll
 ### Changed
 
 - The power diagrams use the [Plotly Graph Card](https://github.com/dbuezas/lovelace-plotly-graph-card) instead of
-  apexcharts-card, as upstream did in 11.9. The six views and their time windows stay the same, and you can now zoom
-  and pan. The day views draw the last value every 5 minutes instead of 5-minute averages (the minimum for grid
-  consumption), and the instant views draw every reading. Why switch now that apexcharts-card is not being archived
-  after all? I follow upstream here, so its later diagram changes port over as they are.
+  apexcharts-card, as Axel Koegler did in 11.9 of [his AlphaESS package](https://projects.hillviewlodge.ie/alphaess/).
+  The six views and their time windows stay the same, and you can now zoom and pan. The day views draw the last value
+  every 5 minutes instead of 5-minute averages (the minimum for grid consumption), and the instant views draw every
+  reading. Why switch now that apexcharts-card is not being archived after all? I follow Axel Koegler's package here,
+  so his later diagram changes port over as they are.
 - **Breaking:** the new diagram files read `sensor.alphaess_*_diagram`. The 11 template sensors behind them are named
-  `AlphaESS ... Diagram` instead of `AlphaESS ... ApexCharts`, as in upstream 11.9, so a fresh install gets those IDs.
-  An existing install keeps its `sensor.alphaess_*_apexcharts` entities and their history (the unique IDs stay as they
-  were), and the new views show nothing for them until you rename them in step 2. Upstream changed the unique IDs too,
-  which starts its diagrams with an empty history. After updating the package and restarting Home Assistant:
+  `AlphaESS ... Diagram` instead of `AlphaESS ... ApexCharts`, as in Axel Koegler's 11.9, so a fresh install gets
+  those IDs. An existing install keeps its `sensor.alphaess_*_apexcharts` entities and their history (the unique IDs
+  stay as they were), and the new views show nothing for them until you rename them in step 2. Axel Koegler changed
+  the unique IDs too, which starts his diagrams with an empty history. After updating the package and restarting Home
+  Assistant:
   1. Install the Plotly Graph Card from HACS.
   2. Rename each of the 11 `sensor.alphaess_*_apexcharts` entity IDs to the same ID ending in `_diagram` (Settings >
      Devices & services > Entities, open the sensor, then its settings). Home Assistant moves the history and the
@@ -37,7 +41,8 @@ into Added, Changed, Removed, Fixed and Security. From 10.10.0 on, versions foll
   3. Paste `power_diagram.yaml` or `power_diagram_extended.yaml` over your power diagram views; the old ApexCharts
      views no longer find their sensors after step 2.
   4. Remove apexcharts-card from HACS if no other card uses it.
-- I draw Feed-In in full in the day views; upstream clips it at 6 kW, and a 10 kW inverter feeds in more than that.
+- I draw Feed-In in full in the day views; Axel Koegler's 11.9 clipped it at 6 kW (he fixed that on 2026-12-13), and a
+  10 kW inverter feeds in more than that.
 
 ## [10.12.0] - 2026-12-09
 
@@ -52,7 +57,8 @@ into Added, Changed, Removed, Fixed and Security. From 10.10.0 on, versions foll
 - `docs/`: the SMILE-G3-T installation manual is the T4-T15 edition V06 (2026-10-23), renamed
   `alphaess_manual_inverter_smile_g3_t4_t15.pdf`.
 - The duration sliders (Force Charging, Force Discharging, Force Export, Force Import, Dispatch and Excess Export
-  Duration) go up to 720 minutes instead of 480, as in upstream 11.8.
+  Duration) go up to 720 minutes instead of 480, as in 11.8 of [Axel Koegler's AlphaESS
+  package](https://projects.hillviewlodge.ie/alphaess/).
 
 ## [10.11.2] - 2026-11-29
 
@@ -89,6 +95,11 @@ into Added, Changed, Removed, Fixed and Security. From 10.10.0 on, versions foll
   instead of being lost, also when the outage spans midnight.
 
 ## [10.11.0] - 2026-11-25
+
+This release brings in Axel Koegler's changes from 10.8 to 11.6 of [his AlphaESS
+package](https://projects.hillviewlodge.ie/alphaess/): the filtered house load and PV production, the Force Hold
+switches with Cutoff SoC Hold Monitoring, Peak Shaving, the Total Energy from PV offset, the Excess Export Inverter AC
+Limit Offset, System Mode, the Force Import pause that counts PV production and the battery in Total House Load.
 
 ### Added
 
@@ -197,10 +208,10 @@ helper.
 
 ### Fixed
 
-- The Dispatch SoC target now uses the vendor scale of 0.4 %/bit (SoC x 2.5), as measured on a SMILE-G3-T10;
-  100% is still written as 255 so a full charge fills the battery. `AlphaESS_Dispatch_SoC` reads back with
-  scale 0.4 (a raw 255 shows as 102%). This reverses the 0.392 change of 8.6 for targets below 100%; a SMILE-B3
-  measures 0.392 %/bit.
+- The Dispatch SoC target now uses the vendor scale of 0.4 %/bit (SoC x 2.5), as measured on a SMILE-G3-T10; 100% is
+  still written as 255 so a full charge fills the battery. `AlphaESS_Dispatch_SoC` reads back with scale 0.4 (a raw
+  255 shows as 102%). This reverses the 0.392 change of 8.6 of [Axel Koegler's AlphaESS
+  package](https://projects.hillviewlodge.ie/alphaess/) for targets below 100%; a SMILE-B3 measures 0.392 %/bit.
 - The alias of `AlphaESS_Update_Dispatch_Duration` duplicated "AlphaESS Update Force Charging Duration".
 - README dispatch reference: the power value sits in the low word `0x0882` (`0x0881` is the high word and stays
   0), SoC is 0.4 %/bit, the PV Switch and Flow Direction values, which modes use the power parameter (Mode 5
