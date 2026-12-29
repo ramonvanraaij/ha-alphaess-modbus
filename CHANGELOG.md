@@ -11,6 +11,8 @@ follow Semantic Versioning.
 
 ## [Unreleased]
 
+## [12.0.0] - 2026-12-29
+
 ### Added
 
 - `binary_sensor.alphaess_battery_idle`, on once the battery power has been between -50 and 50 W for 10 s, from 12.2 of
@@ -946,7 +948,8 @@ Extensive refactor and stabilization for SMILE-G3-T10.
 
 - Took initial copy from https://github.com/snitzelweck92/homeassistant_alphaess_modbus_tcp
 
-[Unreleased]: https://github.com/ramonvanraaij/ha-alphaess-modbus/compare/v11.0.0...HEAD
+[Unreleased]: https://github.com/ramonvanraaij/ha-alphaess-modbus/compare/v12.0.0...HEAD
+[12.0.0]: https://github.com/ramonvanraaij/ha-alphaess-modbus/compare/v11.0.0...v12.0.0
 [11.0.0]: https://github.com/ramonvanraaij/ha-alphaess-modbus/compare/v10.12.0...v11.0.0
 [10.12.0]: https://github.com/ramonvanraaij/ha-alphaess-modbus/compare/v10.11.2...v10.12.0
 [10.11.2]: https://github.com/ramonvanraaij/ha-alphaess-modbus/compare/v10.11.1...v10.11.2
