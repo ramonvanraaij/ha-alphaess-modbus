@@ -370,6 +370,8 @@ Displays grid power (total and per-phase), voltage per phase, current per phase,
 
 **Three Phase Unbalance Mode** (`input_boolean.alphaess_helper_three_phase_unbalance_mode`) is the app's "The three phases are unbalanced" (register `0x0811`), which the app lets only an installer change: on lets a three-phase inverter put out different power on each phase; on the tested setup it did so in Load Following but not in a fixed-power charge or discharge. The switch follows the inverter's setting and writes the register when you change it, and also while the register cannot be read (as after a restart), like the other inverter settings. See [`docs/app-settings.md`](docs/app-settings.md#the-three-phases-are-unbalanced).
 
+> **This is normally an installer's setting.** In the AlphaESS app only an installer can change it, and here nothing stops you. Leave it as your installer set it, unless you know what it does on your inverter. With it on, a single phase can carry more current (up to 21.7 A on a T10), so make sure your breaker and wiring can take that, or ask your installer first.
+
 ### 🔋 Battery
 
 Shows SoC, power, voltage, current, temperature, SoH, capacity, battery status, relay status, module count, and advanced diagnostics (implementation/remaining charge/discharge SoC, max charge/discharge power, SOC calibration). Min/max cell voltage and a computed cell voltage delta are included for imbalance monitoring.

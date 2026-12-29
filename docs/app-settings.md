@@ -128,6 +128,9 @@ supplier's daily data. Both meters register the netted figures.
 
 ### Turning it on
 
+In the app only an installer can change this setting; Home Assistant's switch has no such limit. Ask your installer
+first if you are not sure your breaker and wiring can take more current on one phase.
+
 - **No billing gain** where the meter nets the phases, as above.
 - **The reason to try it is charge and discharge power.** With the same power on each phase, the busiest phase
   reaches its limit under [Maximum Current from Grid](#feed--buy-power) first and caps the whole charge. Different power per phase
