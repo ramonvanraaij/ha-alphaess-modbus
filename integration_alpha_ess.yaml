@@ -1994,14 +1994,14 @@ modbus:
         state_class: measurement
         scan_interval: 5
 
-      # Dispatch Reactive Power (10000 Offset, < 10000 charge, > 10000 discharge)
+      # Dispatch Reactive Power (32000 Offset, < 32000 charge, > 32000 discharge)
       - name: AlphaESS Dispatch Reactive Power
         unique_id: AlphaESS_Dispatch_Reactive_Power
         slave: !secret alphaess_modbus_slaveId
         address: 0x0883
         data_type: int32
         unit_of_measurement: W
-        offset: -10000
+        offset: -32000
         state_class: measurement
         scan_interval: 5
 
@@ -3458,8 +3458,8 @@ automation:
             - 1   # Dispatch Start
             - 0   # Dispatch Active Power, 32000 Offset (2 bytes/registers)
             - "{{ 32000 - ((states('input_number.alphaess_helper_force_charging_power')|float * 1000)|int) }}"
-            - 0   # Dispatch Reactive Power, 10000 Offset (2 bytes/registers)
-            - 10000
+            - 0   # Dispatch Reactive Power, 32000 Offset (2 bytes/registers)
+            - 32000
             - 2   # Dispatch Mode (2 = State of Charge Control)
             - "{% set soc = states('input_number.alphaess_helper_force_charging_cutoff_soc')|int %}{{ 255 if soc >= 100 else (soc * 2.5)|round|int }}"
             - 0   # Dispatch Time (2 bytes/registers)
@@ -3677,8 +3677,8 @@ automation:
             - 1   # Dispatch Start
             - 0   # Dispatch Active Power, 32000 Offset (2 bytes/registers)
             - "{{ 32000 + ((states('input_number.alphaess_helper_force_discharging_power')|float * 1000)|int) }}"
-            - 0   # Dispatch Reactive Power, 10000 Offset (2 bytes/registers)
-            - 10000
+            - 0   # Dispatch Reactive Power, 32000 Offset (2 bytes/registers)
+            - 32000
             - 2   # Dispatch Mode (2 = State of Charge Control)
             - "{% set soc = states('input_number.alphaess_helper_force_discharging_cutoff_soc')|int %}{{ 255 if soc >= 100 else (soc * 2.5)|round|int }}"
             - 0   # Dispatch Time (2 bytes/registers)
@@ -3905,8 +3905,8 @@ automation:
             - 1   # Dispatch Start
             - 0   # Dispatch Active Power, 32000 Offset (2 bytes/registers)
             - "{{ 32000 + (states('sensor.alphaess_current_house_load_filtered')|int(states('sensor.alphaess_current_house_load')|int(0)) + (states('input_number.alphaess_helper_force_export_power')|float * 1000)|int) - states('sensor.alphaess_current_pv_production_filtered')|int(states('sensor.alphaess_current_pv_production')|int(0)) }}"
-            - 0   # Dispatch Reactive Power, 10000 Offset (2 bytes/registers)
-            - 10000
+            - 0   # Dispatch Reactive Power, 32000 Offset (2 bytes/registers)
+            - 32000
             - 2   # Dispatch Mode (2 = State of Charge Control)
             - >
               {% if (states('sensor.alphaess_current_house_load_filtered')|int(states('sensor.alphaess_current_house_load')|int(0)) + (states('input_number.alphaess_helper_force_export_power')|float * 1000)|int) - states('sensor.alphaess_current_pv_production_filtered')|int(states('sensor.alphaess_current_pv_production')|int(0)) > 0 %}
@@ -4172,8 +4172,8 @@ automation:
             - 1   # Dispatch Start
             - 0   # Dispatch Active Power, 32000 Offset (2 bytes/registers)
             - "{{ 32000 - battery_charge }}"
-            - 0   # Dispatch Reactive Power, 10000 Offset (2 bytes/registers)
-            - 10000
+            - 0   # Dispatch Reactive Power, 32000 Offset (2 bytes/registers)
+            - 32000
             - 2   # Dispatch Mode (2 = State of Charge Control)
             - "{{ 255 if target_soc >= 100 else (target_soc * 2.5)|round|int }}"
             - 0   # Dispatch Time (2 bytes/registers)
@@ -4425,8 +4425,8 @@ automation:
                 - >-
                   {{ 32000 + (states('sensor.alphaess_current_house_load_filtered')|int(states('sensor.alphaess_current_house_load')|int(0)) -
                   states('sensor.alphaess_current_pv_production_filtered')|int(states('sensor.alphaess_current_pv_production')|int(0)) - (states('input_number.alphaess_helper_peak_shaving_power')|float * 1000)|int) }}
-                - 0   # Dispatch Reactive Power, 10000 Offset (2 bytes/registers)
-                - 10000
+                - 0   # Dispatch Reactive Power, 32000 Offset (2 bytes/registers)
+                - 32000
                 - 2   # Dispatch Mode (2 = State of Charge Control)
                 - "{% set soc = states('sensor.alphaess_discharging_cutoff_soc')|int %}{{ 255 if soc >= 100 else (soc * 2.5)|round|int }}"
                 - 0   # Dispatch Time (2 bytes/registers)
@@ -4443,8 +4443,8 @@ automation:
                 - 1   # Dispatch Start
                 - 0   # Dispatch Active Power, 32000 Offset (2 bytes/registers)
                 - 32000
-                - 0   # Dispatch Reactive Power, 10000 Offset (2 bytes/registers)
-                - 10000
+                - 0   # Dispatch Reactive Power, 32000 Offset (2 bytes/registers)
+                - 32000
                 - 2   # Dispatch Mode (2 = State of Charge Control)
                 - 255 # Dispatch SOC (0.4%/bit; 255 is above 100%, so the target is never reached)
                 - 0   # Dispatch Time (2 bytes/registers)
@@ -4507,8 +4507,8 @@ automation:
             - 0   # Dispatch Start
             - 0   # Dispatch Active Power, 32000 Offset (2 bytes/registers)
             - 32000
-            - 0   # Dispatch Reactive Power, 10000 Offset (2 bytes/registers)
-            - 10000
+            - 0   # Dispatch Reactive Power, 32000 Offset (2 bytes/registers)
+            - 32000
             - 0   # Dispatch Mode (unused with Dispatch Start 0)
             - 0   # Dispatch SOC  (0.4%/bit)
             - 0   # Dispatch Time (2 bytes/registers)
@@ -4684,8 +4684,8 @@ automation:
               {% else %}
                 32000
               {% endif %}
-            - 0   # Dispatch Reactive Power, 10000 Offset (2 bytes/registers)
-            - 10000
+            - 0   # Dispatch Reactive Power, 32000 Offset (2 bytes/registers)
+            - 32000
             - "{{ states('input_select.alphaess_helper_dispatch_mode').split('(')[1].split(')')[0] }}"
             - >
               {% set dispatch_mode = states('input_select.alphaess_helper_dispatch_mode').split('(')[1].split(')')[0] %}
@@ -4734,8 +4734,8 @@ automation:
             - 0   # Dispatch Start
             - 0   # Dispatch Active Power, 32000 Offset (2 bytes/registers)
             - 32000
-            - 0   # Dispatch Reactive Power, 10000 Offset (2 bytes/registers)
-            - 10000
+            - 0   # Dispatch Reactive Power, 32000 Offset (2 bytes/registers)
+            - 32000
             - 0   # Dispatch Mode (unused with Dispatch Start 0)
             - 0   # Dispatch SOC  (0.4%/bit)
             - 0   # Dispatch Time (2 bytes/registers)
@@ -4762,8 +4762,8 @@ automation:
               {% else %}
                 32000
               {% endif %}
-            - 0   # Dispatch Reactive Power, 10000 Offset (2 bytes/registers)
-            - 10000
+            - 0   # Dispatch Reactive Power, 32000 Offset (2 bytes/registers)
+            - 32000
             - "{{ states('input_select.alphaess_helper_dispatch_mode').split('(')[1].split(')')[0] }}"
             - >
               {% set dispatch_mode = states('input_select.alphaess_helper_dispatch_mode').split('(')[1].split(')')[0] %}
@@ -5156,8 +5156,8 @@ automation:
               {% else %}
                 32000
               {% endif %}
-            - 0   # Dispatch Reactive Power, 10000 Offset (2 bytes/registers)
-            - 10000
+            - 0   # Dispatch Reactive Power, 32000 Offset (2 bytes/registers)
+            - 32000
             - 2   # Dispatch Mode (2 = State of Charge Control)
             - 255 # Dispatch SOC (0.4%/bit; 255 is above 100%, so the target is never reached)
             - 0   # Dispatch Time (2 bytes/registers)
@@ -5228,8 +5228,8 @@ automation:
             - 0   # Dispatch Start
             - 0   # Dispatch Active Power, 32000 Offset (2 bytes/registers)
             - 32000
-            - 0   # Dispatch Reactive Power, 10000 Offset (2 bytes/registers)
-            - 10000
+            - 0   # Dispatch Reactive Power, 32000 Offset (2 bytes/registers)
+            - 32000
             - 0   # Dispatch Mode (unused with Dispatch Start 0)
             - 0   # Dispatch SOC  (0.4%/bit)
             - 0   # Dispatch Time (2 bytes/registers)
@@ -5382,8 +5382,8 @@ automation:
                 - 0   # Dispatch Start
                 - 0   # Dispatch Active Power, 32000 Offset (2 bytes/registers)
                 - 32000
-                - 0   # Dispatch Reactive Power, 10000 Offset (2 bytes/registers)
-                - 10000
+                - 0   # Dispatch Reactive Power, 32000 Offset (2 bytes/registers)
+                - 32000
                 - 0   # Dispatch Mode (unused with Dispatch Start 0)
                 - 0   # Dispatch SOC  (0.4%/bit)
                 - 0   # Dispatch Time (2 bytes/registers)
@@ -5494,8 +5494,8 @@ automation:
                 - 0   # Dispatch Start
                 - 0   # Dispatch Active Power, 32000 Offset (2 bytes/registers)
                 - 32000
-                - 0   # Dispatch Reactive Power, 10000 Offset (2 bytes/registers)
-                - 10000
+                - 0   # Dispatch Reactive Power, 32000 Offset (2 bytes/registers)
+                - 32000
                 - 0   # Dispatch Mode (unused with Dispatch Start 0)
                 - 0   # Dispatch SOC  (0.4%/bit)
                 - 0   # Dispatch Time (2 bytes/registers)
@@ -5635,8 +5635,8 @@ automation:
                 - 0   # Dispatch Start
                 - 0   # Dispatch Active Power, 32000 Offset (2 bytes/registers)
                 - 32000
-                - 0   # Dispatch Reactive Power, 10000 Offset (2 bytes/registers)
-                - 10000
+                - 0   # Dispatch Reactive Power, 32000 Offset (2 bytes/registers)
+                - 32000
                 - 0   # Dispatch Mode (unused with Dispatch Start 0)
                 - 0   # Dispatch SOC  (0.4%/bit)
                 - 0   # Dispatch Time (2 bytes/registers)

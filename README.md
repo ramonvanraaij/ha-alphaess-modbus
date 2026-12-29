@@ -214,7 +214,7 @@ The AlphaESS inverter is controlled via the Dispatch register block starting at 
 | 0x0881   | Para 2 | Active Power (High)   | High word of the 32-bit power value: always 0                                                       |
 | 0x0882   | Para 2 | Active Power (Low)    | The power value itself: 32000 offset, below 32000 = charge, above = discharge (see below)           |
 | 0x0883   | Para 3 | Reactive Power (High) | High word of the 32-bit reactive power value: always 0                                              |
-| 0x0884   | Para 3 | Reactive Power (Low)  | Reactive power; the vendor guide says it can be 0, this integration writes 10000                    |
+| 0x0884   | Para 3 | Reactive Power (Low)  | Reactive power, 32000 offset: this integration writes 32000 (0 var)                                 |
 | 0x0885   | Para 4 | Dispatch Mode         | Operating mode (see table below)                                                                    |
 | 0x0886   | Para 5 | SOC Target            | 0.4%/bit (SoC x 2.5, 250 = 100%); used by Mode 2 only. This integration writes 255 for 100%         |
 | 0x0887   | Para 6 | Duration (High)       | Duration in seconds (high word)                                                                     |
@@ -344,7 +344,7 @@ Each force mode has associated controls:
 | Duration     | How long to run the force mode               |
 | Cutoff SoC   | Battery SoC at which to stop                 |
 | Timer        | Shows remaining time                         |
-| Hold         | Off: the mode ends once its cutoff SoC is reached: the battery SoC is at or past it, or the battery has idled (between -50 and 50 W) for 10 s, because the inverter can stop just short of the cutoff (Force Export counts an idle battery only below its cutoff + 2, Force Import above its cutoff - 2). On: it keeps running until its timer ends. Force Charging Hold and Force Import Hold are on after every Home Assistant start, the other two off. |
+| Hold         | Off: the mode ends once its cutoff SoC is reached: the battery SoC is at or past it, or the battery has idled (between -50 and 50 W) for 10 s, because the inverter can stop just short of the cutoff (the SoC check also covers an inverter that discharges past its cutoff, as reported for a SMILE-S6-HV-INV in Force Discharging and Force Export; Force Export counts an idle battery only below its cutoff + 2, Force Import above its cutoff - 2). On: it keeps running until its timer ends. Force Charging Hold and Force Import Hold are on after every Home Assistant start, the other two off. |
 
 ### 🕒 Charging/Discharging Settings
 
@@ -448,7 +448,7 @@ For import peak shaving (keeping grid import at about a set power), use the Peak
 
 - **Mutual exclusion:** When any force mode is activated, all other force modes are automatically disabled first.
 - **Dead man's switch:** every dispatch carries a duration. Excess Export and Peak Shaving use 5 minutes and renew it on every PV or house-load change; the Force modes and Manual Dispatch write the slider duration once (see Dead Man's Switch above).
-- **Full reset:** On HA startup, connection loss, or timer expiry, the dispatch register block (`0x0880-0x088A`) is reset to neutral values - Dispatch Start `= 0`, Active Power and Reactive Power at their offset midpoints (`32000` and `10000`), Mode `= 0`, Duration `= 90 s` (so any leftover state expires quickly), Flow Direction `= 255`, PV Switch `= 0`. The inverter then falls back to its default operating behaviour. While VPP Mode is on, only the Dispatch Reset Full button writes this block; the startup, connection-loss and timer resets skip the Modbus write.
+- **Full reset:** On HA startup, connection loss, or timer expiry, the dispatch register block (`0x0880-0x088A`) is reset to neutral values - Dispatch Start `= 0`, Active Power and Reactive Power at their offset midpoint (`32000`), Mode `= 0`, Duration `= 90 s` (so any leftover state expires quickly), Flow Direction `= 255`, PV Switch `= 0`. The inverter then falls back to its default operating behaviour. While VPP Mode is on, only the Dispatch Reset Full button writes this block; the startup, connection-loss and timer resets skip the Modbus write.
 - **Pause/Resume:** Excess Export has smart pause/resume logic that detects grid import and temporarily suspends the export mode to serve house loads. Peak Shaving has pause/resume logic of its own; its pause conditions are in its row in Charging & Discharging Controls.
 
 ### 🧮 Template Sensors

@@ -39,6 +39,12 @@ follow Semantic Versioning.
   `sensor.alphaess_house_load_pv_production_force_import_power`. If your dashboard is a copy of `alphaess_view.yaml`,
   delete its Force Import Pause row.
 
+### Fixed
+
+- Every dispatch write sends 32000 as Reactive Power again, which is 0 var. Since 10.9 it was 10000, without a source:
+  AlphaESS's register list gives this value an offset of 32000. `sensor.alphaess_dispatch_reactive_power` subtracts 32000
+  now too. Axel Koegler asked where the 10000 came from, and he was right.
+
 ## [11.0.0] - 2026-12-10
 
 ### Added
