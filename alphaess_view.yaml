@@ -92,10 +92,6 @@ views:
                 name: Force Import
               - entity: input_boolean.alphaess_helper_force_import_hold
                 name: Hold
-              - entity: input_boolean.alphaess_helper_force_import_pause
-                name: Pause
-                icon: mdi:pause
-                type: simple-entity
               - entity: input_number.alphaess_helper_force_import_duration
                 name: Duration
               - entity: number.alphaess_template_force_import_power

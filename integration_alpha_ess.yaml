@@ -2183,11 +2183,6 @@ input_boolean:
     icon: mdi:battery-clock
     initial: on
 
-  alphaess_helper_force_import_pause:
-    name: AlphaESS Force Import Pause
-    icon: mdi:button-pointer
-    initial: off
-
 # Helpers for Dispatch
   alphaess_helper_dispatch:
     name: AlphaESS Dispatch
@@ -3407,15 +3402,6 @@ automation:
           - action: input_boolean.turn_off
             target:
               entity_id: input_boolean.alphaess_helper_force_import
-          - if:
-              - condition: state
-                entity_id: input_boolean.alphaess_helper_force_import
-                state: "off"
-            then:
-              - action: input_boolean.turn_off
-                target:
-                  entity_id: input_boolean.alphaess_helper_force_import_pause
-                data: {}
           - action: input_boolean.turn_off
             target:
               entity_id: input_boolean.alphaess_helper_dispatch
@@ -3635,15 +3621,6 @@ automation:
           - action: input_boolean.turn_off
             target:
               entity_id: input_boolean.alphaess_helper_force_import
-          - if:
-              - condition: state
-                entity_id: input_boolean.alphaess_helper_force_import
-                state: "off"
-            then:
-              - action: input_boolean.turn_off
-                target:
-                  entity_id: input_boolean.alphaess_helper_force_import_pause
-                data: {}
           - action: input_boolean.turn_off
             target:
               entity_id: input_boolean.alphaess_helper_dispatch
@@ -3872,15 +3849,6 @@ automation:
           - action: input_boolean.turn_off
             target:
               entity_id: input_boolean.alphaess_helper_force_import
-          - if:
-              - condition: state
-                entity_id: input_boolean.alphaess_helper_force_import
-                state: "off"
-            then:
-              - action: input_boolean.turn_off
-                target:
-                  entity_id: input_boolean.alphaess_helper_force_import_pause
-                data: {}
           - action: input_boolean.turn_off
             target:
               entity_id: input_boolean.alphaess_helper_dispatch
@@ -4066,9 +4034,6 @@ automation:
       - condition: state
         entity_id: input_boolean.alphaess_helper_force_import
         state: "on"
-      - condition: state
-        entity_id: input_boolean.alphaess_helper_force_import_pause
-        state: "off"
       - condition: template
         value_template: >-
           {{ now() > state_attr('automation.alphaess_force_import','last_triggered') | default(as_datetime(0), true) + timedelta(seconds=5) }}
@@ -4128,15 +4093,6 @@ automation:
             target:
               entity_id: input_boolean.alphaess_helper_force_import
             enabled: false
-          - if:
-              - condition: state
-                entity_id: input_boolean.alphaess_helper_force_import
-                state: "off"
-            then:
-              - action: input_boolean.turn_off
-                target:
-                  entity_id: input_boolean.alphaess_helper_force_import_pause
-                data: {}
           - action: input_boolean.turn_off
             target:
               entity_id: input_boolean.alphaess_helper_dispatch
@@ -4184,6 +4140,29 @@ automation:
               entity_id: timer.alphaess_helper_excess_export_timer
           - delay:
               seconds: 2
+      - variables:
+          # Power values in W
+          import_power: "{{ (states('input_number.alphaess_helper_force_import_power')|float * 1000)|int }}"
+          house_load: "{{ states('sensor.alphaess_current_house_load_filtered')|int(states('sensor.alphaess_current_house_load')|int(0)) }}"
+          pv_production: "{{ states('sensor.alphaess_current_pv_production_filtered')|int(states('sensor.alphaess_current_pv_production')|int(0)) }}"
+          soc: "{{ states('sensor.alphaess_soc_battery')|float(0) }}"
+          cutoff_soc: "{{ states('input_number.alphaess_helper_force_import_cutoff_soc')|int }}"
+          # What keeps the grid import at the import power: above 0 the battery charges, below 0 it discharges
+          import_charge: "{{ import_power - house_load + pv_production }}"
+          # Top-up: with Hold on and a cutoff below 100%, only the solar above the house load charges the battery once the
+          # cutoff is reached, or once the battery has gone idle just below it (the inverter can stop short of it)
+          top_up: >-
+            {{ is_state('input_boolean.alphaess_helper_force_import_hold', 'on') and import_charge > 0 and cutoff_soc < 100 and
+               (soc >= cutoff_soc or (soc > cutoff_soc - 2 and is_state('binary_sensor.alphaess_battery_idle', 'on'))) }}
+          battery_charge: "{{ [pv_production - house_load, 0]|max if top_up else import_charge }}"
+          # Charging stops at the Force Import Cutoff SoC (a top-up at 100%), discharging (house load above import power
+          # + PV) at the Discharging Cutoff SoC
+          target_soc: >-
+            {% if import_charge > 0 %}
+              {{ 100 if top_up else cutoff_soc }}
+            {% else %}
+              {{ states('sensor.alphaess_discharging_cutoff_soc')|int(states('input_number.alphaess_helper_discharging_cutoff_soc')|int) }}
+            {% endif %}
       - action: modbus.write_register
         data:
           hub: modbuspvsystem
@@ -4192,11 +4171,11 @@ automation:
           value:
             - 1   # Dispatch Start
             - 0   # Dispatch Active Power, 32000 Offset (2 bytes/registers)
-            - "{{ 32000 - ((states('input_number.alphaess_helper_force_import_power')|float * 1000)|int - states('sensor.alphaess_current_house_load_filtered')|int(states('sensor.alphaess_current_house_load')|int(0))) - states('sensor.alphaess_current_pv_production_filtered')|int(states('sensor.alphaess_current_pv_production')|int(0)) }}"
+            - "{{ 32000 - battery_charge }}"
             - 0   # Dispatch Reactive Power, 10000 Offset (2 bytes/registers)
             - 10000
             - 2   # Dispatch Mode (2 = State of Charge Control)
-            - "{% set soc = states('input_number.alphaess_helper_force_import_cutoff_soc')|int %}{{ 255 if soc >= 100 else (soc * 2.5)|round|int }}"
+            - "{{ 255 if target_soc >= 100 else (target_soc * 2.5)|round|int }}"
             - 0   # Dispatch Time (2 bytes/registers)
             - "{{ (states('input_number.alphaess_helper_force_import_duration')|int) * 60 }}"
             - 255 # Flow Direction
@@ -4214,116 +4193,6 @@ automation:
               duration: "{{ (states('input_number.alphaess_helper_force_import_duration')|int) * 60 }}"
     mode: single
     max_exceeded: silent
-
-# Pause Force Import
-  - id: "AlphaESS_Force_Import_Pause"
-    alias: AlphaESS Force Import Pause
-    triggers:
-      - trigger: state
-        entity_id:
-          - sensor.alphaess_current_house_load
-      - trigger: state
-        entity_id:
-          - sensor.alphaess_inverter_work_mode
-      - trigger: state
-        entity_id:
-          - sensor.alphaess_current_pv_production
-    conditions:
-      - condition: state
-        entity_id: input_boolean.alphaess_helper_force_import
-        state: "on"
-      - condition: state
-        entity_id: input_boolean.alphaess_helper_force_import_pause
-        state: "off"
-      - condition: or
-        conditions:
-          - condition: and
-            conditions:
-              - condition: or
-                conditions:
-                  - condition: state
-                    entity_id: sensor.alphaess_house_load_pv_production_force_import_power
-                    state:
-                      - "True"
-                    for:
-                      hours: 0
-                      minutes: 0
-                      seconds: 5
-                  - condition: template
-                    value_template: >-
-                      {{ states('sensor.alphaess_current_pv_production') | is_number and states('sensor.alphaess_current_pv_production_filtered')|int(states('sensor.alphaess_current_pv_production')|int(0)) > (states('input_select.alphaess_helper_inverter_ac_limit').replace(' kW','')|float * 1000)|int }}
-              - condition: template
-                value_template: >-
-                  {{ now() > state_attr('automation.alphaess_force_import_resume','last_triggered') | default(as_datetime(0), true) + timedelta(seconds=15) }}
-          - condition: not
-            conditions:
-              - condition: state
-                entity_id: sensor.alphaess_inverter_work_mode
-                state: "1"
-      - condition: state
-        entity_id: input_boolean.alphaess_helper_vpp_mode
-        state: "off"
-    actions:
-      - action: input_boolean.turn_on
-        target:
-          entity_id: input_boolean.alphaess_helper_force_import_pause
-      - action: modbus.write_register
-        data:
-          hub: modbuspvsystem
-          address: 0x0880 # Dispatch Starting Register
-          slave: !secret alphaess_modbus_slaveId
-          value:
-            - 0   # Dispatch Start
-            - 0   # Dispatch Active Power, 32000 Offset (2 bytes/registers)
-            - 32000
-            - 0   # Dispatch Reactive Power, 10000 Offset (2 bytes/registers)
-            - 10000
-            - 0   # Dispatch Mode (unused with Dispatch Start 0)
-            - 0   # Dispatch SOC  (0.4%/bit)
-            - 0   # Dispatch Time (2 bytes/registers)
-            - 90
-            - 255 # Flow Direction
-            - 0   # PV Switch
-    mode: single
-    max_exceeded: silent
-
-# Resume Force Import
-  - id: "AlphaESS_Force_Import_Resume"
-    alias: AlphaESS Force Import Resume
-    triggers:
-      - trigger: time_pattern
-        seconds: /5
-    conditions:
-      - condition: template
-        value_template: >-
-          {{ states('sensor.alphaess_current_house_load') | is_number and states('sensor.alphaess_current_pv_production') | is_number }}
-      - condition: state
-        entity_id: input_boolean.alphaess_helper_force_import
-        state: "on"
-      - condition: state
-        entity_id: input_boolean.alphaess_helper_force_import_pause
-        state: "on"
-      - condition: template
-        value_template: >-
-          {{ now() > state_attr('automation.alphaess_force_import_pause','last_triggered') | default(as_datetime(0), true) + timedelta(seconds=15) }}
-      - condition: state
-        entity_id: sensor.alphaess_inverter_work_mode
-        state: "1"
-        for:
-          hours: 0
-          minutes: 10
-          seconds: 0
-      - condition: template
-        value_template: >-
-          {{ (states('sensor.alphaess_current_house_load_filtered')|int(states('sensor.alphaess_current_house_load')|int(0)) - states('sensor.alphaess_current_pv_production_filtered')|int(states('sensor.alphaess_current_pv_production')|int(0))) < (states('input_number.alphaess_helper_force_import_power')|float * 1000)|int }}
-      - condition: template
-        value_template: >-
-          {{ states('sensor.alphaess_current_pv_production_filtered')|int(states('sensor.alphaess_current_pv_production')|int(0)) < (states('input_select.alphaess_helper_inverter_ac_limit').replace(' kW','')|float * 1000)|int}}
-    actions:
-      - action: input_boolean.turn_off
-        target:
-          entity_id: input_boolean.alphaess_helper_force_import_pause
-    mode: single
 
 # Update Force Import Cutoff SoC
   - id: "AlphaESS_Update_Force_Import_Cutoff_SoC"
@@ -4405,7 +4274,8 @@ automation:
           hub: modbuspvsystem
           address: 0x0881 # Dispatch Active Power, 32000 Offset
           slave: !secret alphaess_modbus_slaveId
-          # Same setpoint as AlphaESS Force Import (charge = import power + PV - house load)
+          # Same setpoint as AlphaESS Force Import outside a top-up (charge = import power + PV - house load); the next house
+          # load change rewrites it during one
           value:
             - 0
             - "{{ 32000 - ((states('input_number.alphaess_helper_force_import_power')|float * 1000)|int - states('sensor.alphaess_current_house_load_filtered')|int(states('sensor.alphaess_current_house_load')|int(0))) - states('sensor.alphaess_current_pv_production_filtered')|int(states('sensor.alphaess_current_pv_production')|int(0)) }}"
@@ -4490,15 +4360,6 @@ automation:
           - action: input_boolean.turn_off
             target:
               entity_id: input_boolean.alphaess_helper_force_import
-          - if:
-              - condition: state
-                entity_id: input_boolean.alphaess_helper_force_import
-                state: "off"
-            then:
-              - action: input_boolean.turn_off
-                target:
-                  entity_id: input_boolean.alphaess_helper_force_import_pause
-                data: {}
           - action: input_boolean.turn_off
             target:
               entity_id: input_boolean.alphaess_helper_dispatch
@@ -4760,15 +4621,6 @@ automation:
           - action: input_boolean.turn_off
             target:
               entity_id: input_boolean.alphaess_helper_force_import
-          - if:
-              - condition: state
-                entity_id: input_boolean.alphaess_helper_force_import
-                state: "off"
-            then:
-              - action: input_boolean.turn_off
-                target:
-                  entity_id: input_boolean.alphaess_helper_force_import_pause
-                data: {}
           - action: input_boolean.turn_off
             target:
               entity_id: input_boolean.alphaess_helper_dispatch
@@ -5067,20 +4919,37 @@ automation:
 # --- End Dispatch automations
 
 # --- Start Cutoff SoC Hold Monitoring automation
-# Ends a Force mode whose Hold helper is off once the battery has idled (between -50 and 50 W for 10 s); the idle is
-# taken as the cutoff SoC reached and only Force Export also checks the SoC (below its cutoff + 2).
+# Ends a Force mode whose Hold helper is off once its cutoff SoC is reached: the battery SoC is at or past the cutoff, or
+# the battery has gone idle (AlphaESS Battery Idle), because the inverter can stop just short of the cutoff. Force Import
+# and Force Export count an idle battery only within 2% of their cutoff, because their battery can idle during normal
+# running.
   - id: "AlphaESS_Cutoff_SoC_Hold_Monitoring"
     alias: AlphaESS Cutoff SoC Hold Monitoring
     triggers:
-      - trigger: numeric_state
-        entity_id: sensor.alphaess_power_battery
-        for:
-          seconds: 10
-        above: -50
-        below: 50
+      # No "from": after a Modbus dropout the sensor turns on from unavailable or unknown, not from off
+      - trigger: state
+        id: idle
+        entity_id: binary_sensor.alphaess_battery_idle
+        to: "on"
+      - trigger: state
+        id: soc
+        entity_id:
+          - sensor.alphaess_soc_battery
+          - input_number.alphaess_helper_force_charging_cutoff_soc
+          - input_number.alphaess_helper_force_import_cutoff_soc
+          - input_number.alphaess_helper_force_discharging_cutoff_soc
+          - input_number.alphaess_helper_force_export_cutoff_soc
+          - input_boolean.alphaess_helper_force_charging_hold
+          - input_boolean.alphaess_helper_force_import_hold
+          - input_boolean.alphaess_helper_force_discharging_hold
+          - input_boolean.alphaess_helper_force_export_hold
+    variables:
+      soc: "{{ states('sensor.alphaess_soc_battery') | float(-1) }}"
+      went_idle: "{{ trigger.id == 'idle' }}"
     conditions:
       - condition: or
         conditions:
+          # Force Charging: cutoff reached, or the battery went idle
           - condition: and
             conditions:
               - condition: state
@@ -5089,6 +4958,11 @@ automation:
               - condition: state
                 entity_id: input_boolean.alphaess_helper_force_charging_hold
                 state: "off"
+              - condition: template
+                value_template: >-
+                  {{ went_idle or
+                     (soc >= 0 and soc >= states('input_number.alphaess_helper_force_charging_cutoff_soc') | float) }}
+          # Force Import: cutoff reached, or the battery went idle within 2% of it
           - condition: and
             conditions:
               - condition: state
@@ -5097,6 +4971,11 @@ automation:
               - condition: state
                 entity_id: input_boolean.alphaess_helper_force_import_hold
                 state: "off"
+              - condition: template
+                value_template: >-
+                  {% set cutoff = states('input_number.alphaess_helper_force_import_cutoff_soc') | float %}
+                  {{ soc >= 0 and (soc >= cutoff or (went_idle and soc > cutoff - 2)) }}
+          # Force Discharging: cutoff reached, or the battery went idle
           - condition: and
             conditions:
               - condition: state
@@ -5105,6 +4984,11 @@ automation:
               - condition: state
                 entity_id: input_boolean.alphaess_helper_force_discharging_hold
                 state: "off"
+              - condition: template
+                value_template: >-
+                  {{ went_idle or
+                     (soc >= 0 and soc <= states('input_number.alphaess_helper_force_discharging_cutoff_soc') | float) }}
+          # Force Export: cutoff reached, or the battery went idle within 2% of it
           - condition: and
             conditions:
               - condition: state
@@ -5115,8 +4999,8 @@ automation:
                 state: "off"
               - condition: template
                 value_template: >-
-                  {{ states('sensor.alphaess_soc_battery') | is_number and
-                     states('sensor.alphaess_soc_battery')|int < states('input_number.alphaess_helper_force_export_cutoff_soc')|int + 2 }}
+                  {% set cutoff = states('input_number.alphaess_helper_force_export_cutoff_soc') | float %}
+                  {{ soc >= 0 and (soc <= cutoff or (went_idle and soc < cutoff + 2)) }}
     actions:
       - action: automation.trigger
         target:
@@ -5124,6 +5008,7 @@ automation:
         data:
           skip_condition: true
     mode: single
+    max_exceeded: silent
 # --- End Cutoff SoC Hold Monitoring automation
 
 #-------------------------------------------------------------------------------------------------------------------------------#
@@ -5209,15 +5094,6 @@ automation:
           - action: input_boolean.turn_off
             target:
               entity_id: input_boolean.alphaess_helper_force_import
-          - if:
-              - condition: state
-                entity_id: input_boolean.alphaess_helper_force_import
-                state: "off"
-            then:
-              - action: input_boolean.turn_off
-                target:
-                  entity_id: input_boolean.alphaess_helper_force_import_pause
-                data: {}
           - action: input_boolean.turn_off
             target:
               entity_id: input_boolean.alphaess_helper_dispatch
@@ -5516,14 +5392,6 @@ automation:
                 - 0   # PV Switch
       - if:
           - condition: state
-            entity_id: input_boolean.alphaess_helper_force_import
-            state: "off"
-        then:
-          - action: input_boolean.turn_off
-            target:
-              entity_id: input_boolean.alphaess_helper_force_import_pause
-      - if:
-          - condition: state
             entity_id: input_boolean.alphaess_helper_excess_export
             state: "off"
         then:
@@ -5646,14 +5514,6 @@ automation:
       - action: input_boolean.turn_off
         target:
           entity_id: input_boolean.alphaess_helper_force_import
-      - if:
-          - condition: state
-            entity_id: input_boolean.alphaess_helper_force_import
-            state: "off"
-        then:
-          - action: input_boolean.turn_off
-            target:
-              entity_id: input_boolean.alphaess_helper_force_import_pause
       - action: input_boolean.turn_off
         target:
           entity_id: input_boolean.alphaess_helper_dispatch
@@ -5729,9 +5589,6 @@ automation:
       - action: input_boolean.turn_off
         target:
           entity_id: input_boolean.alphaess_helper_force_import
-      - action: input_boolean.turn_off
-        target:
-          entity_id: input_boolean.alphaess_helper_force_import_pause
       - action: input_boolean.turn_off
         target:
           entity_id: input_boolean.alphaess_helper_dispatch
@@ -5944,11 +5801,6 @@ template:
       unique_id: AlphaESS_Clipping
       state: "{{ (states('sensor.alphaess_pv1_power')|int(0) - states('sensor.alphaess_pv2_power')|int(0)) == 0 and (states('sensor.alphaess_pv1_power')|int(0) + states('sensor.alphaess_pv2_power')|int(0)) > (states('input_select.alphaess_helper_inverter_ac_limit').replace(' kW','')|float * 1000)|int }}"
       availability: "{{ has_value('sensor.alphaess_pv1_power') and has_value('sensor.alphaess_pv2_power') and has_value('sensor.alphaess_pv3_power') and has_value('sensor.alphaess_pv4_power') }}"
-# House Load - PV Production > Force Import Power
-    - name: AlphaESS House Load - PV Production > Force Import Power
-      unique_id: AlphaESS_House_Load_PV_Production_Force_Import_Power
-      state: "{{ states('sensor.alphaess_current_house_load_filtered')|int(states('sensor.alphaess_current_house_load')|int(0)) - states('sensor.alphaess_current_pv_production_filtered')|int(states('sensor.alphaess_current_pv_production')|int(0)) > (states('input_number.alphaess_helper_force_import_power')|float * 1000)|int }}"
-      availability: "{{ has_value('sensor.alphaess_current_house_load') and has_value('sensor.alphaess_current_pv_production') }}"
 # System Date
     - name: AlphaESS System Date
       unique_id: AlphaESS_System_Date
@@ -6210,3 +6062,11 @@ template:
         min: 0
         max: "{{ (states('input_select.alphaess_helper_inverter_ac_limit').replace(' kW','')|float ) }}"
         availability: "{{ (states('input_select.alphaess_helper_inverter_ac_limit').replace(' kW','')|float ) | is_number }}"
+  - binary_sensor:
+# Battery Idle (battery power between -50 and 50 W for 10 s)
+      - name: AlphaESS Battery Idle
+        unique_id: AlphaESS_Battery_Idle
+        state: "{{ states('sensor.alphaess_power_battery') | float | abs < 50 }}"
+        delay_on:
+          seconds: 10
+        availability: "{{ has_value('sensor.alphaess_power_battery') }}"

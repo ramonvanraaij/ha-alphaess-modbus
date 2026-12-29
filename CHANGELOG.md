@@ -11,6 +11,34 @@ follow Semantic Versioning.
 
 ## [Unreleased]
 
+### Added
+
+- `binary_sensor.alphaess_battery_idle`, on once the battery power has been between -50 and 50 W for 10 s, from 12.2 of
+  Axel Koegler's package.
+
+### Changed
+
+- Force Import keeps running when the house needs more than the Force Import power. It used to pause and hand control
+  back to the inverter, so a heat pump that ran all night kept it paused. Now the battery covers what the house needs
+  above the Force Import power plus PV, down to the Discharging Cutoff SoC, and the grid import stays at the Force
+  Import power. This is Axel Koegler's rework from 12.1 of [his AlphaESS
+  package](https://projects.hillviewlodge.ie/alphaess/). Force Import also no longer stops when the inverter leaves
+  Online mode, the same as Force Charging.
+- With Force Import Hold on and a Cutoff SoC below 100%, solar above the house load keeps charging the battery once the
+  cutoff is reached, until the duration ends. That solar used to go to the grid. The grid itself still stops charging at
+  the cutoff. This is Axel Koegler's top-up from 12.3.
+- With its Hold off, a Force mode now also ends when the battery SoC reaches its cutoff, or when you move the cutoff past
+  the SoC or turn Hold off while it is already there. Until now only an idle battery ended it. An idle battery still
+  does. For Force Import it now counts only above its cutoff - 2, because the battery now passes through 0 W during
+  normal running; Force Export already had such a limit. This is Axel Koegler's rework from 12.2.
+
+### Removed
+
+- The AlphaESS Force Import Pause and AlphaESS Force Import Resume automations,
+  `input_boolean.alphaess_helper_force_import_pause` and
+  `sensor.alphaess_house_load_pv_production_force_import_power`. If your dashboard is a copy of `alphaess_view.yaml`,
+  delete its Force Import Pause row.
+
 ## [11.0.0] - 2026-12-10
 
 ### Added

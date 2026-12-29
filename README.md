@@ -291,7 +291,7 @@ Turn on **VPP Mode** (`input_boolean.alphaess_helper_vpp_mode`) while an externa
 
 - the reset on Home Assistant start, on Modbus connection loss and when a dispatch timer runs out no longer writes the dispatch registers;
 - Force Charging, Force Discharging, Force Export, Force Import, Manual Dispatch, Excess Export and Peak Shaving refuse to start: they switch back off and post a notification;
-- the slider updates (power, duration, cutoff SoC, dispatch mode, PV switch) and the Excess Export, Force Import and Peak Shaving pause logic make no Modbus writes;
+- the slider updates (power, duration, cutoff SoC, dispatch mode, PV switch) and the Excess Export and Peak Shaving pause logic make no Modbus writes;
 - the manual **Dispatch Reset Full** button still writes the reset block (it ends the external command until the service sends its next one).
 - changing an inverter setting (charging or discharging cutoff SoC, max feed to grid, three phase unbalance mode, charging and discharging time control and periods, date and time) still writes it: these are your own limits, not dispatch commands.
 
@@ -316,7 +316,7 @@ The dashboard (`alphaess_view.yaml`) is organized into the following sections:
 | Force Charging    | `input_boolean.alphaess_helper_force_charging`    | Charge the battery from the grid at the configured power until the cutoff SoC.                                                       |
 | Force Discharging | `input_boolean.alphaess_helper_force_discharging` | Discharge the battery to the grid at the configured power until the cutoff SoC.                                                      |
 | Force Export      | `input_boolean.alphaess_helper_force_export`      | Push a configured amount of power to the grid; surplus comes from solar first, battery covers the shortfall.                         |
-| Force Import      | `input_boolean.alphaess_helper_force_import`      | Draw a configured amount of power from the grid; battery charges with whatever the house does not consume (it idles only when house load already matches the slider and PV is zero). |
+| Force Import      | `input_boolean.alphaess_helper_force_import`      | Keep the grid import at the configured power. PV and the grid serve the house and what is left charges the battery, up to the Cutoff SoC. With Hold on and a Cutoff SoC below 100%, solar above the house load then keeps charging it beyond the cutoff until the duration ends; the grid does not. When the house needs more than the configured power plus PV, the battery covers the gap, down to the Discharging Cutoff SoC. |
 | Excess Export     | `input_boolean.alphaess_helper_excess_export`     | Maximise grid export. The battery is held at idle so all PV flows to house and grid; when PV would exceed the inverter AC limit (clipping), the battery absorbs the would-be-lost excess instead. With an Excess Export Duration above 0 (up to 720 min; 0 = no limit), it turns itself off that long after its first dispatch write. |
 | Peak Shaving      | `input_boolean.alphaess_helper_peak_shaving`      | Keep grid import at about the Peak Shaving Power. Below the Peak Shaving Cutoff SoC the battery holds at 0 W and discharges only by what the house load minus PV production exceeds that power; at or above the cutoff, while PV production exceeds the house load or while the inverter is not Online, it pauses and the inverter runs its own mode. |
 | Dispatch          | `input_boolean.alphaess_helper_dispatch`          | Manual dispatch with user-configured power, mode, SoC, duration, and PV switch. The SoC parameter is only honoured when Mode 2 (SOC Control) is selected; for other modes it is forced to 0. |
@@ -344,7 +344,7 @@ Each force mode has associated controls:
 | Duration     | How long to run the force mode               |
 | Cutoff SoC   | Battery SoC at which to stop                 |
 | Timer        | Shows remaining time                         |
-| Hold         | Off: the mode ends once the battery has idled (between -50 and 50 W) for 10 s, taken as its cutoff SoC reached (Force Export also needs the SoC below its cutoff + 2). On: it keeps running until its timer ends. Force Charging Hold and Force Import Hold are on after every Home Assistant start, the other two off. |
+| Hold         | Off: the mode ends once its cutoff SoC is reached: the battery SoC is at or past it, or the battery has idled (between -50 and 50 W) for 10 s, because the inverter can stop just short of the cutoff (Force Export counts an idle battery only below its cutoff + 2, Force Import above its cutoff - 2). On: it keeps running until its timer ends. Force Charging Hold and Force Import Hold are on after every Home Assistant start, the other two off. |
 
 ### 🕒 Charging/Discharging Settings
 
@@ -449,7 +449,7 @@ For import peak shaving (keeping grid import at about a set power), use the Peak
 - **Mutual exclusion:** When any force mode is activated, all other force modes are automatically disabled first.
 - **Dead man's switch:** every dispatch carries a duration. Excess Export and Peak Shaving use 5 minutes and renew it on every PV or house-load change; the Force modes and Manual Dispatch write the slider duration once (see Dead Man's Switch above).
 - **Full reset:** On HA startup, connection loss, or timer expiry, the dispatch register block (`0x0880-0x088A`) is reset to neutral values - Dispatch Start `= 0`, Active Power and Reactive Power at their offset midpoints (`32000` and `10000`), Mode `= 0`, Duration `= 90 s` (so any leftover state expires quickly), Flow Direction `= 255`, PV Switch `= 0`. The inverter then falls back to its default operating behaviour. While VPP Mode is on, only the Dispatch Reset Full button writes this block; the startup, connection-loss and timer resets skip the Modbus write.
-- **Pause/Resume:** Excess Export has smart pause/resume logic that detects grid import and temporarily suspends the export mode to serve house loads. Force Import and Peak Shaving have pause/resume logic of their own (Peak Shaving: its pause conditions are in its row in Charging & Discharging Controls).
+- **Pause/Resume:** Excess Export has smart pause/resume logic that detects grid import and temporarily suspends the export mode to serve house loads. Peak Shaving has pause/resume logic of its own; its pause conditions are in its row in Charging & Discharging Controls.
 
 ### 🧮 Template Sensors
 
@@ -460,12 +460,13 @@ The integration creates several computed sensors:
 - **Total House Load:** lifetime grid import - feed-in - (battery charge - discharge) + PV production + PV meter, the same sum as Today's House Load. Its state class is `total`: the counters update at different moments, so the sum can dip for a moment.
 - **Current House Load Filtered / Current PV Production Filtered:** low-pass filtered copies that Force Export, Force Import, Excess Export and Peak Shaving read; each read falls back to the unfiltered sensor while the filtered one has no value (after a restart, until the source changes).
 - **Excess Power:** Available surplus after house load.
+- **Battery Idle:** on once the battery power has been between -50 and 50 W for 10 s (`binary_sensor.alphaess_battery_idle`).
 - **Clipping detection:** True when PV1 and PV2 power readings are identical and their sum exceeds the inverter AC limit (symmetric two-string clipping signature; assumes PV3 and PV4 are unused, as in the tested setup). If you wire additional strings, the formula will need to be adjusted.
 - **Battery Cell Voltage Delta:** Max minus min cell voltage, for pack imbalance monitoring.
 - **Self-Sufficiency Today:** `(Today's House Load - Today's Grid Consumption) / Today's House Load`, as a percentage of today's total load that was met without grid import. On days the battery is charged from the grid (e.g. via a scheduled charging period) and later discharged, that energy still counts as local supply, so this can read optimistically on grid-arbitrage days.
 - **Self-Consumption Today:** `(Today's PV Production - Today's Grid Feed-in) / Today's PV Production`, as a percentage of today's PV production that was used on-site rather than exported. Uses the main grid feed-in meter rather than the separate PV-meter feed-in register, since the latter reads zero on installations without a dedicated AC-side PV meter CT.
 - **Charging/Discharging periods:** Human-readable time window display
-- **Diagram sensors:** Scaled (kW) versions of power sensors for the power diagrams, as `sensor.alphaess_*_diagram`. An install from before 11.0.0 has them as `sensor.alphaess_*_apexcharts` until you rename them (see the [changelog](CHANGELOG.md)).
+- **Diagram sensors:** Scaled (kW) versions of power sensors for the power diagrams, as `sensor.alphaess_*_diagram`. An install from before 11.0.0 has them as `sensor.alphaess_*_apexcharts` until you rename them (see the [changelog](CHANGELOG.md)). If your `recorder:` configuration lists entities under `include`, add these names there too, or the diagrams stay empty.
 
 ### 🚧 HHE MEC Only Features (Commented Out)
 
