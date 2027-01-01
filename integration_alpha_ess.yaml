@@ -4419,10 +4419,13 @@ automation:
               entity_id: timer.alphaess_helper_excess_export_timer
           - delay:
               seconds: 2
-      # Switched off while the takeover above waited: write nothing
+      # Switched off or paused while the takeover above waited: write nothing
       - condition: state
         entity_id: input_boolean.alphaess_helper_peak_shaving
         state: "on"
+      - condition: state
+        entity_id: input_boolean.alphaess_helper_peak_shaving_pause
+        state: "off"
       - if:
           - condition: template
             value_template: >-
@@ -5135,10 +5138,13 @@ automation:
               entity_id: timer.alphaess_helper_excess_export_timer
           - delay:
               seconds: 2
-      # Switched off while the takeover above waited: write nothing
+      # Switched off or paused while the takeover above waited: write nothing
       - condition: state
         entity_id: input_boolean.alphaess_helper_excess_export
         state: "on"
+      - condition: state
+        entity_id: input_boolean.alphaess_helper_excess_export_pause
+        state: "off"
       - action: modbus.write_register
         data:
           hub: modbuspvsystem
@@ -5370,8 +5376,8 @@ automation:
         id: timer
     actions:
       # The switches go off before the stop is written: a mode that follows the load reacts to it as long as its switch is on,
-      # and would turn off a mode that has just started. A finished timer ends its own mode. Every other trigger, and a run by
-      # hand (no trigger id), ends every mode that is on
+      # and would turn off a mode that has just started. A finished timer ends its own mode, a switch that goes off leaves the
+      # others alone. Every other trigger, and a run by hand (no trigger id), ends every mode that is on
       - if:
           - condition: template
             value_template: "{{ trigger.id is not defined or trigger.id != 'switch_off' }}"

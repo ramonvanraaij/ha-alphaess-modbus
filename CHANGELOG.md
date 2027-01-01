@@ -24,8 +24,9 @@ This release is the result of close collaboration with Axel Koegler, whose [Alph
 
 ### Fixed
 
-- A mode that your own automation starts the moment another mode ends now keeps running, no matter how the other one ended: you switched it off, its timer ran out or it reached its cutoff SoC. The reset used to turn every mode off, also the one that had just started. Sometimes the inverter then kept running that mode until its duration ended, sometimes it never started it at all. Now a finished timer or a reached cutoff ends only its own mode, and the stop always goes first.
+- A mode that your own automation starts the moment another mode ends now keeps running, no matter how the other one ended: you switched it off, its timer ran out or it reached its cutoff SoC. The reset used to turn every mode off, also the one that had just started. Sometimes the inverter then kept running that mode until its duration ended, sometimes it never started it at all. Now a finished timer or a reached cutoff ends only its own mode, and the stop of that mode always goes out before the start of the next one.
 - A mode that you turn off again within 2 seconds, while it waits for the mode before it to stop, no longer starts on the inverter anyway.
+- Peak Shaving and Excess Export no longer write a start to the inverter when they pause within 2 seconds of taking over from another mode. The battery then stayed under their control for up to 5 minutes, although they were paused.
 - Manual Dispatch no longer starts again when you switch it off within 2 seconds of selecting another dispatch mode.
 - Force Charging and Force Discharging no longer end right after they started because the battery had been idle just before. When the battery is reported idle in the first 15 seconds of a mode, the mode now ends 20 seconds later, and only if the battery is still idle then.
 - Turning on VPP Mode at the very moment a mode writes to the inverter no longer leaves the timer of that mode running.
