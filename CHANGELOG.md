@@ -16,6 +16,7 @@ This release is the result of close collaboration with Axel Koegler, whose [Alph
 ### Changed
 
 - **Breaking:** the two dispatch reset automations are one now, `automation.alphaess_dispatch_reset`, and its button is `input_button.alphaess_helper_dispatch_reset` (that button existed already, but did nothing). If your dashboard is a copy of `alphaess_view.yaml`, paste the file again or change the entity of its Dispatch Reset row. If your own automation or dashboard uses a name ending in `dispatch_reset_full`, drop the `_full`. If your own automation runs `automation.alphaess_dispatch_reset`, note that it now turns every mode off too.
+- Force Charging, Force Discharging and Manual Dispatch now always wait 2 seconds before they write to the inverter, also when nothing else was running. That leaves room for the stop of a mode that ended just before.
 
 ### Removed
 
@@ -23,7 +24,10 @@ This release is the result of close collaboration with Axel Koegler, whose [Alph
 
 ### Fixed
 
-- A mode that your own automation starts the moment another mode ends now keeps running, whether your automation waits for the switch to turn off or for the timer to finish. The reset used to turn every mode off, also the one that had just started: its switch went off while the inverter kept running it until its duration ended. Now it turns off only the modes that are on, and a finished timer ends only its own mode.
+- A mode that your own automation starts the moment another mode ends now keeps running, no matter how the other one ended: you switched it off, its timer ran out or it reached its cutoff SoC. The reset used to turn every mode off, also the one that had just started, while the inverter kept running it until its duration ended. Or the stop came in right after the start, and the switch stayed on for a mode that had already stopped. Now a finished timer or a reached cutoff ends only its own mode, and the stop always goes first.
+- A mode that you turn off again within 2 seconds, while it waits for the mode before it to stop, no longer starts on the inverter anyway.
+- Force Charging and Force Discharging no longer end right after they started because the battery was already idle before. An idle battery now counts once the mode has been on for 15 seconds.
+- Turning on VPP Mode at the very moment a mode writes to the inverter no longer leaves the timer of that mode running.
 
 ## [12.0.0] - 2026-12-29
 

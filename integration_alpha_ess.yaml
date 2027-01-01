@@ -3442,8 +3442,12 @@ automation:
           - action: timer.cancel
             target:
               entity_id: timer.alphaess_helper_excess_export_timer
-          - delay:
-              seconds: 2
+      # Always wait: the reset of a mode that ended just before this one started writes its stop in these 2 seconds
+      - delay:
+          seconds: 2
+      - condition: state
+        entity_id: input_boolean.alphaess_helper_force_charging
+        state: "on"
       - action: modbus.write_register
         data:
           hub: modbuspvsystem
@@ -3661,8 +3665,12 @@ automation:
           - action: timer.cancel
             target:
               entity_id: timer.alphaess_helper_excess_export_timer
-          - delay:
-              seconds: 2
+      # Always wait: the reset of a mode that ended just before this one started writes its stop in these 2 seconds
+      - delay:
+          seconds: 2
+      - condition: state
+        entity_id: input_boolean.alphaess_helper_force_discharging
+        state: "on"
       - action: modbus.write_register
         data:
           hub: modbuspvsystem
@@ -3891,6 +3899,10 @@ automation:
               entity_id: timer.alphaess_helper_excess_export_timer
           - delay:
               seconds: 2
+      # Switched off while the takeover above waited: write nothing
+      - condition: state
+        entity_id: input_boolean.alphaess_helper_force_export
+        state: "on"
       - action: modbus.write_register
         data:
           hub: modbuspvsystem
@@ -4135,6 +4147,10 @@ automation:
               entity_id: timer.alphaess_helper_excess_export_timer
           - delay:
               seconds: 2
+      # Switched off while the takeover above waited: write nothing
+      - condition: state
+        entity_id: input_boolean.alphaess_helper_force_import
+        state: "on"
       - variables:
           # Power values in W
           import_power: "{{ (states('input_number.alphaess_helper_force_import_power')|float * 1000)|int }}"
@@ -4403,6 +4419,10 @@ automation:
               entity_id: timer.alphaess_helper_excess_export_timer
           - delay:
               seconds: 2
+      # Switched off while the takeover above waited: write nothing
+      - condition: state
+        entity_id: input_boolean.alphaess_helper_peak_shaving
+        state: "on"
       - if:
           - condition: template
             value_template: >-
@@ -4662,8 +4682,12 @@ automation:
           - action: timer.cancel
             target:
               entity_id: timer.alphaess_helper_excess_export_timer
-          - delay:
-              seconds: 2
+      # Always wait: the reset of a mode that ended just before this one started writes its stop in these 2 seconds
+      - delay:
+          seconds: 2
+      - condition: state
+        entity_id: input_boolean.alphaess_helper_dispatch
+        state: "on"
       - action: modbus.write_register
         data:
           hub: modbuspvsystem
@@ -4926,6 +4950,12 @@ automation:
         id: idle
         entity_id: binary_sensor.alphaess_battery_idle
         to: "on"
+      # Once more when it stays idle, for a mode that had only just started the first time
+      - trigger: state
+        id: idle
+        entity_id: binary_sensor.alphaess_battery_idle
+        to: "on"
+        for: "00:00:20"
       - trigger: state
         id: soc
         entity_id:
@@ -4939,69 +4969,33 @@ automation:
           - input_boolean.alphaess_helper_force_discharging_hold
           - input_boolean.alphaess_helper_force_export_hold
     variables:
-      soc: "{{ states('sensor.alphaess_soc_battery') | float(-1) }}"
-      went_idle: "{{ trigger.id == 'idle' }}"
+      # The modes that end now. An idle battery ends Force Charging and Force Discharging at any SoC, and Force Import and
+      # Force Export when they are within 2% of their cutoff. It counts only for a mode that has been on for 15 seconds: the
+      # sensor turns on after 10 idle seconds, and those can belong to the mode before this one. At or past its cutoff a mode
+      # always ends
+      ended: >-
+        {% set soc = states('sensor.alphaess_soc_battery') | float(-1) %}
+        {% set ns = namespace(modes=[]) %}
+        {% for mode, direction, any_idle in [('force_charging', 1, true), ('force_import', 1, false),
+                                             ('force_discharging', -1, true), ('force_export', -1, false)]
+           if is_state('input_boolean.alphaess_helper_' ~ mode, 'on')
+           and is_state('input_boolean.alphaess_helper_' ~ mode ~ '_hold', 'off') %}
+          {% set idle = trigger.id == 'idle' and now() - states['input_boolean.alphaess_helper_' ~ mode].last_changed > timedelta(seconds=15) %}
+          {% set past = (soc - states('input_number.alphaess_helper_' ~ mode ~ '_cutoff_soc') | float) * direction %}
+          {% if (idle and any_idle) or (soc >= 0 and (past >= 0 or (idle and past > -2))) %}
+            {% set ns.modes = ns.modes + ['input_boolean.alphaess_helper_' ~ mode] %}
+          {% endif %}
+        {% endfor %}
+        {{ ns.modes }}
     conditions:
-      - condition: or
-        conditions:
-          # Force Charging: cutoff reached, or the battery went idle
-          - condition: and
-            conditions:
-              - condition: state
-                entity_id: input_boolean.alphaess_helper_force_charging
-                state: "on"
-              - condition: state
-                entity_id: input_boolean.alphaess_helper_force_charging_hold
-                state: "off"
-              - condition: template
-                value_template: >-
-                  {{ went_idle or
-                     (soc >= 0 and soc >= states('input_number.alphaess_helper_force_charging_cutoff_soc') | float) }}
-          # Force Import: cutoff reached, or the battery went idle within 2% of it
-          - condition: and
-            conditions:
-              - condition: state
-                entity_id: input_boolean.alphaess_helper_force_import
-                state: "on"
-              - condition: state
-                entity_id: input_boolean.alphaess_helper_force_import_hold
-                state: "off"
-              - condition: template
-                value_template: >-
-                  {% set cutoff = states('input_number.alphaess_helper_force_import_cutoff_soc') | float %}
-                  {{ soc >= 0 and (soc >= cutoff or (went_idle and soc > cutoff - 2)) }}
-          # Force Discharging: cutoff reached, or the battery went idle
-          - condition: and
-            conditions:
-              - condition: state
-                entity_id: input_boolean.alphaess_helper_force_discharging
-                state: "on"
-              - condition: state
-                entity_id: input_boolean.alphaess_helper_force_discharging_hold
-                state: "off"
-              - condition: template
-                value_template: >-
-                  {{ went_idle or
-                     (soc >= 0 and soc <= states('input_number.alphaess_helper_force_discharging_cutoff_soc') | float) }}
-          # Force Export: cutoff reached, or the battery went idle within 2% of it
-          - condition: and
-            conditions:
-              - condition: state
-                entity_id: input_boolean.alphaess_helper_force_export
-                state: "on"
-              - condition: state
-                entity_id: input_boolean.alphaess_helper_force_export_hold
-                state: "off"
-              - condition: template
-                value_template: >-
-                  {% set cutoff = states('input_number.alphaess_helper_force_export_cutoff_soc') | float %}
-                  {{ soc >= 0 and (soc <= cutoff or (went_idle and soc < cutoff + 2)) }}
+      - condition: template
+        value_template: "{{ ended | length > 0 }}"
     actions:
-      - action: automation.trigger
+      # Only the modes found above, so a mode that starts at the same moment keeps running. Turning them off runs AlphaESS
+      # Dispatch Reset, which writes the stop
+      - action: input_boolean.turn_off
         target:
-          entity_id: automation.alphaess_dispatch_reset
-        data:
-          skip_condition: true
+          entity_id: "{{ ended }}"
     mode: single
     max_exceeded: silent
 # --- End Cutoff SoC Hold Monitoring automation
@@ -5137,6 +5131,10 @@ automation:
               entity_id: timer.alphaess_helper_excess_export_timer
           - delay:
               seconds: 2
+      # Switched off while the takeover above waited: write nothing
+      - condition: state
+        entity_id: input_boolean.alphaess_helper_excess_export
+        state: "on"
       - action: modbus.write_register
         data:
           hub: modbuspvsystem
@@ -5310,7 +5308,7 @@ automation:
   - id: "AlphaESS_Dispatch_Reset"
     alias: AlphaESS Dispatch Reset
     triggers:
-      # A mode was switched off, by the user or by another mode taking over: clean up and leave the other modes alone
+      # A mode was switched off, by the user, its cutoff or another mode taking over: the switches of the other modes stay
       - trigger: state
         entity_id:
           - input_boolean.alphaess_helper_force_charging
@@ -5322,7 +5320,7 @@ automation:
           - input_boolean.alphaess_helper_peak_shaving
         to: "off"
         id: switch_off
-      # Every other trigger is a full reset, which also turns the modes off
+      # A finished timer also turns off its own mode, every other trigger below all modes that are on
       - trigger: homeassistant
         event: start
         id: start
@@ -5393,8 +5391,7 @@ automation:
                 - 90
                 - 255 # Flow Direction
                 - 0   # PV Switch
-      # Full reset; AlphaESS Cutoff SoC Hold Monitoring runs it through automation.trigger, which sets no trigger id.
-      # Only modes that are on are turned off, so a mode that starts during the reset keeps running.
+      # A finished timer ends its own mode. Every other trigger, and a run by hand (no trigger id), ends every mode that is on
       - if:
           - condition: template
             value_template: "{{ trigger.id is not defined or trigger.id != 'switch_off' }}"
@@ -5442,7 +5439,7 @@ automation:
     max: 10
     max_exceeded: silent
 
-# VPP Mode turned on: release every helper and timer, then write the neutral block if a dispatch helper was on
+# VPP Mode turned on: release every helper, write the neutral block if a dispatch helper was on, then cancel every timer
   - id: "AlphaESS_VPP_Mode_On"
     alias: AlphaESS VPP Mode On
     triggers:
@@ -5487,24 +5484,6 @@ automation:
       - action: input_boolean.turn_off
         target:
           entity_id: input_boolean.alphaess_helper_peak_shaving_pause
-      - action: timer.cancel
-        target:
-          entity_id: timer.alphaess_helper_force_charging_timer
-      - action: timer.cancel
-        target:
-          entity_id: timer.alphaess_helper_force_discharging_timer
-      - action: timer.cancel
-        target:
-          entity_id: timer.alphaess_helper_force_export_timer
-      - action: timer.cancel
-        target:
-          entity_id: timer.alphaess_helper_force_import_timer
-      - action: timer.cancel
-        target:
-          entity_id: timer.alphaess_helper_dispatch_timer
-      - action: timer.cancel
-        target:
-          entity_id: timer.alphaess_helper_excess_export_timer
       - if:
           - condition: template
             value_template: "{{ ha_owned_dispatch }}"
@@ -5526,6 +5505,25 @@ automation:
                 - 90
                 - 255 # Flow Direction
                 - 0   # PV Switch
+      # After the write: a mode whose own write was still on its way starts its timer right after that write
+      - action: timer.cancel
+        target:
+          entity_id: timer.alphaess_helper_force_charging_timer
+      - action: timer.cancel
+        target:
+          entity_id: timer.alphaess_helper_force_discharging_timer
+      - action: timer.cancel
+        target:
+          entity_id: timer.alphaess_helper_force_export_timer
+      - action: timer.cancel
+        target:
+          entity_id: timer.alphaess_helper_force_import_timer
+      - action: timer.cancel
+        target:
+          entity_id: timer.alphaess_helper_dispatch_timer
+      - action: timer.cancel
+        target:
+          entity_id: timer.alphaess_helper_excess_export_timer
     mode: single
 
 #-------------------------------------------------------------------------------------------------------------------------------#
