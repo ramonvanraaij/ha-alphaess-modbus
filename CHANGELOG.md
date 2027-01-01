@@ -11,6 +11,8 @@ follow Semantic Versioning.
 
 ## [Unreleased]
 
+## [13.0.0] - 2027-01-01
+
 This release is the result of close collaboration with Axel Koegler, whose [AlphaESS package](https://projects.hillviewlodge.ie/alphaess/) this repository started from. Merging the two dispatch resets is his work, and the fixes below came out of testing it.
 
 ### Changed
@@ -968,7 +970,8 @@ Extensive refactor and stabilization for SMILE-G3-T10.
 
 - Took initial copy from https://github.com/snitzelweck92/homeassistant_alphaess_modbus_tcp
 
-[Unreleased]: https://github.com/ramonvanraaij/ha-alphaess-modbus/compare/v12.0.0...HEAD
+[Unreleased]: https://github.com/ramonvanraaij/ha-alphaess-modbus/compare/v13.0.0...HEAD
+[13.0.0]: https://github.com/ramonvanraaij/ha-alphaess-modbus/compare/v12.0.0...v13.0.0
 [12.0.0]: https://github.com/ramonvanraaij/ha-alphaess-modbus/compare/v11.0.0...v12.0.0
 [11.0.0]: https://github.com/ramonvanraaij/ha-alphaess-modbus/compare/v10.12.0...v11.0.0
 [10.12.0]: https://github.com/ramonvanraaij/ha-alphaess-modbus/compare/v10.11.2...v10.12.0
