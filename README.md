@@ -292,7 +292,7 @@ Turn on **VPP Mode** (`input_boolean.alphaess_helper_vpp_mode`) while an externa
 - the reset on Home Assistant start, on Modbus connection loss and when a dispatch timer runs out no longer writes the dispatch registers;
 - Force Charging, Force Discharging, Force Export, Force Import, Manual Dispatch, Excess Export and Peak Shaving refuse to start: they switch back off and post a notification;
 - the slider updates (power, duration, cutoff SoC, dispatch mode, PV switch) and the Excess Export and Peak Shaving pause logic make no Modbus writes;
-- the manual **Dispatch Reset Full** button still writes the reset block (it ends the external command until the service sends its next one).
+- the manual **Dispatch Reset** button still writes the reset block (it ends the external command until the service sends its next one).
 - changing an inverter setting (charging or discharging cutoff SoC, max feed to grid, three phase unbalance mode, charging and discharging time control and periods, date and time) still writes it: these are your own limits, not dispatch commands.
 
 Turning VPP Mode on while a Home Assistant dispatch is running clears that dispatch once and releases its helpers. A dispatch is coming from outside Home Assistant when the Dispatch card shows `Dispatch Start = 1` while none of the Home Assistant helpers is on.
@@ -450,7 +450,7 @@ For import peak shaving (keeping grid import at about a set power), use the Peak
 
 - **Mutual exclusion:** When any force mode is activated, all other force modes are automatically disabled first.
 - **Dead man's switch:** every dispatch carries a duration. Excess Export and Peak Shaving use 5 minutes and renew it on every PV or house-load change; the Force modes and Manual Dispatch write the slider duration once (see Dead Man's Switch above).
-- **Full reset:** On HA startup, connection loss, or timer expiry, the dispatch register block (`0x0880-0x088A`) is reset to neutral values - Dispatch Start `= 0`, Active Power and Reactive Power at their offset midpoint (`32000`), Mode `= 0`, Duration `= 90 s` (so any leftover state expires quickly), Flow Direction `= 255`, PV Switch `= 0`. The inverter then falls back to its default operating behaviour. While VPP Mode is on, only the Dispatch Reset Full button writes this block; the startup, connection-loss and timer resets skip the Modbus write.
+- **Full reset:** On HA startup, connection loss, or timer expiry, the dispatch register block (`0x0880-0x088A`) is reset to neutral values - Dispatch Start `= 0`, Active Power and Reactive Power at their offset midpoint (`32000`), Mode `= 0`, Duration `= 90 s` (so any leftover state expires quickly), Flow Direction `= 255`, PV Switch `= 0`. The inverter then falls back to its default operating behaviour. While VPP Mode is on, only the Dispatch Reset button writes this block; the startup, connection-loss and timer resets skip the Modbus write.
 - **Pause/Resume:** Excess Export has smart pause/resume logic that detects grid import and temporarily suspends the export mode to serve house loads. Peak Shaving has pause/resume logic of its own; its pause conditions are in its row in Charging & Discharging Controls.
 
 ### 🧮 Template Sensors

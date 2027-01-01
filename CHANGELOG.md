@@ -11,6 +11,20 @@ follow Semantic Versioning.
 
 ## [Unreleased]
 
+This release is the result of close collaboration with Axel Koegler, whose [AlphaESS package](https://projects.hillviewlodge.ie/alphaess/) this repository started from. Merging the two dispatch resets is his work, and the fixes below came out of testing it.
+
+### Changed
+
+- **Breaking:** the two dispatch reset automations are one now, `automation.alphaess_dispatch_reset`, and its button is `input_button.alphaess_helper_dispatch_reset` (that button existed already, but did nothing). If your dashboard is a copy of `alphaess_view.yaml`, paste the file again or change the entity of its Dispatch Reset row. If your own automation or dashboard uses a name ending in `dispatch_reset_full`, drop the `_full`. If your own automation runs `automation.alphaess_dispatch_reset`, note that it now turns every mode off too.
+
+### Removed
+
+- `automation.alphaess_dispatch_reset_full` and `input_button.alphaess_helper_dispatch_reset_full`, replaced by the ones above.
+
+### Fixed
+
+- A mode that your own automation starts the moment another mode ends now keeps running, whether your automation waits for the switch to turn off or for the timer to finish. The reset used to turn every mode off, also the one that had just started: its switch went off while the inverter kept running it until its duration ended. Now it turns off only the modes that are on, and a finished timer ends only its own mode.
+
 ## [12.0.0] - 2026-12-29
 
 ### Added

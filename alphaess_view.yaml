@@ -240,7 +240,7 @@ views:
                 name: PV Switch
               - entity: timer.alphaess_helper_dispatch_timer
                 name: Timer
-              - entity: input_button.alphaess_helper_dispatch_reset_full
+              - entity: input_button.alphaess_helper_dispatch_reset
                 name: Dispatch Reset
               - type: section
               - entity: input_boolean.alphaess_helper_excess_export

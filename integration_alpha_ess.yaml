@@ -2243,11 +2243,6 @@ input_button:
     name: AlphaESS Dispatch Reset
     icon: mdi:button-pointer
 
-# Helper for Dispatch Reset Full
-  alphaess_helper_dispatch_reset_full:
-    name: AlphaESS Dispatch Reset Full
-    icon: mdi:button-pointer
-
 input_datetime:
 # Helper for Charging Periods
   alphaess_helper_charging_period_1_start:
@@ -5004,7 +4999,7 @@ automation:
     actions:
       - action: automation.trigger
         target:
-          entity_id: automation.alphaess_dispatch_reset_full
+          entity_id: automation.alphaess_dispatch_reset
         data:
           skip_condition: true
     mode: single
@@ -5310,128 +5305,24 @@ automation:
 #-------------------------------------------------------------------------------------------------------------------------------#
 #-------------------------------------------------------------------------------------------------------------------------------#
 
-# Reset Dispatch Registers
+# Reset Dispatch
+# With VPP Mode on, this automation writes the registers only for the Dispatch Reset button
   - id: "AlphaESS_Dispatch_Reset"
     alias: AlphaESS Dispatch Reset
     triggers:
+      # A mode was switched off, by the user or by another mode taking over: clean up and leave the other modes alone
       - trigger: state
         entity_id:
           - input_boolean.alphaess_helper_force_charging
-        to: "off"
-      - trigger: state
-        entity_id:
           - input_boolean.alphaess_helper_force_discharging
-        to: "off"
-      - trigger: state
-        entity_id:
           - input_boolean.alphaess_helper_force_export
-        to: "off"
-      - trigger: state
-        entity_id:
           - input_boolean.alphaess_helper_force_import
-        to: "off"
-      - trigger: state
-        entity_id:
           - input_boolean.alphaess_helper_dispatch
-        to: "off"
-      - trigger: state
-        entity_id:
           - input_boolean.alphaess_helper_excess_export
-        to: "off"
-      - trigger: state
-        entity_id:
           - input_boolean.alphaess_helper_peak_shaving
         to: "off"
-      - trigger: event
-        event_type: timer.finished
-        event_data:
-          entity_id: timer.alphaess_helper_force_charging_timer
-        enabled: false
-      - trigger: event
-        event_type: timer.finished
-        event_data:
-          entity_id: timer.alphaess_helper_force_discharging_timer
-        enabled: false
-      - trigger: event
-        event_type: timer.finished
-        event_data:
-          entity_id: timer.alphaess_helper_force_export_timer
-        enabled: false
-      - trigger: event
-        event_type: timer.finished
-        event_data:
-          entity_id: timer.alphaess_helper_force_import_timer
-        enabled: false
-      - trigger: event
-        event_type: timer.finished
-        event_data:
-          entity_id: timer.alphaess_helper_dispatch_timer
-        enabled: false
-    actions:
-      - if:
-          - condition: state
-            entity_id: input_boolean.alphaess_helper_vpp_mode
-            state: "off"
-        then:
-          - action: modbus.write_register
-            data:
-              hub: modbuspvsystem
-              address: 0x0880 # Dispatch Starting Register
-              slave: !secret alphaess_modbus_slaveId
-              value:
-                - 0   # Dispatch Start
-                - 0   # Dispatch Active Power, 32000 Offset (2 bytes/registers)
-                - 32000
-                - 0   # Dispatch Reactive Power, 32000 Offset (2 bytes/registers)
-                - 32000
-                - 0   # Dispatch Mode (unused with Dispatch Start 0)
-                - 0   # Dispatch SOC  (0.4%/bit)
-                - 0   # Dispatch Time (2 bytes/registers)
-                - 90
-                - 255 # Flow Direction
-                - 0   # PV Switch
-      - if:
-          - condition: state
-            entity_id: input_boolean.alphaess_helper_excess_export
-            state: "off"
-        then:
-          - action: input_boolean.turn_off
-            target:
-              entity_id: input_boolean.alphaess_helper_excess_export_pause
-      - if:
-          - condition: state
-            entity_id: input_boolean.alphaess_helper_peak_shaving
-            state: "off"
-        then:
-          - action: input_boolean.turn_off
-            target:
-              entity_id: input_boolean.alphaess_helper_peak_shaving_pause
-      - action: timer.cancel
-        target:
-          entity_id: timer.alphaess_helper_force_charging_timer
-      - action: timer.cancel
-        target:
-          entity_id: timer.alphaess_helper_force_discharging_timer
-      - action: timer.cancel
-        target:
-          entity_id: timer.alphaess_helper_force_export_timer
-      - action: timer.cancel
-        target:
-          entity_id: timer.alphaess_helper_force_import_timer
-      - action: timer.cancel
-        target:
-          entity_id: timer.alphaess_helper_dispatch_timer
-      - action: timer.cancel
-        target:
-          entity_id: timer.alphaess_helper_excess_export_timer
-    mode: single
-    max_exceeded: silent
-
-# Reset Dispatch Full
-# With VPP Mode on, this automation writes the registers only for the Reset Full button
-  - id: "AlphaESS_Dispatch_Reset_Full"
-    alias: AlphaESS Dispatch Reset Full
-    triggers:
+        id: switch_off
+      # Every other trigger is a full reset, which also turns the modes off
       - trigger: homeassistant
         event: start
         id: start
@@ -5443,7 +5334,7 @@ automation:
         id: connection_lost
       - trigger: state
         entity_id:
-          - input_button.alphaess_helper_dispatch_reset_full
+          - input_button.alphaess_helper_dispatch_reset
         id: button
       - trigger: event
         event_type: timer.finished
@@ -5458,12 +5349,12 @@ automation:
       - trigger: event
         event_type: timer.finished
         event_data:
-          entity_id: timer.alphaess_helper_force_import_timer
+          entity_id: timer.alphaess_helper_force_export_timer
         id: timer
       - trigger: event
         event_type: timer.finished
         event_data:
-          entity_id: timer.alphaess_helper_force_export_timer
+          entity_id: timer.alphaess_helper_force_import_timer
         id: timer
       - trigger: event
         event_type: timer.finished
@@ -5502,24 +5393,26 @@ automation:
                 - 90
                 - 255 # Flow Direction
                 - 0   # PV Switch
-      - action: input_boolean.turn_off
-        target:
-          entity_id: input_boolean.alphaess_helper_force_charging
-      - action: input_boolean.turn_off
-        target:
-          entity_id: input_boolean.alphaess_helper_force_discharging
-      - action: input_boolean.turn_off
-        target:
-          entity_id: input_boolean.alphaess_helper_force_export
-      - action: input_boolean.turn_off
-        target:
-          entity_id: input_boolean.alphaess_helper_force_import
-      - action: input_boolean.turn_off
-        target:
-          entity_id: input_boolean.alphaess_helper_dispatch
-      - action: input_boolean.turn_off
-        target:
-          entity_id: input_boolean.alphaess_helper_excess_export
+      # Full reset; AlphaESS Cutoff SoC Hold Monitoring runs it through automation.trigger, which sets no trigger id.
+      # Only modes that are on are turned off, so a mode that starts during the reset keeps running.
+      - if:
+          - condition: template
+            value_template: "{{ trigger.id is not defined or trigger.id != 'switch_off' }}"
+        then:
+          - action: input_boolean.turn_off
+            target:
+              entity_id: >-
+                {% if trigger.id == 'timer' %}
+                  {{ [trigger.event.data.entity_id | replace('timer.', 'input_boolean.') | replace('_timer', '')] }}
+                {% else %}
+                  {{ ['input_boolean.alphaess_helper_force_charging',
+                      'input_boolean.alphaess_helper_force_discharging',
+                      'input_boolean.alphaess_helper_force_export',
+                      'input_boolean.alphaess_helper_force_import',
+                      'input_boolean.alphaess_helper_dispatch',
+                      'input_boolean.alphaess_helper_excess_export',
+                      'input_boolean.alphaess_helper_peak_shaving'] | select('is_state', 'on') | list }}
+                {% endif %}
       - if:
           - condition: state
             entity_id: input_boolean.alphaess_helper_excess_export
@@ -5528,9 +5421,6 @@ automation:
           - action: input_boolean.turn_off
             target:
               entity_id: input_boolean.alphaess_helper_excess_export_pause
-      - action: input_boolean.turn_off
-        target:
-          entity_id: input_boolean.alphaess_helper_peak_shaving
       - if:
           - condition: state
             entity_id: input_boolean.alphaess_helper_peak_shaving
@@ -5541,23 +5431,16 @@ automation:
               entity_id: input_boolean.alphaess_helper_peak_shaving_pause
       - action: timer.cancel
         target:
-          entity_id: timer.alphaess_helper_force_charging_timer
-      - action: timer.cancel
-        target:
-          entity_id: timer.alphaess_helper_force_discharging_timer
-      - action: timer.cancel
-        target:
-          entity_id: timer.alphaess_helper_force_export_timer
-      - action: timer.cancel
-        target:
-          entity_id: timer.alphaess_helper_force_import_timer
-      - action: timer.cancel
-        target:
-          entity_id: timer.alphaess_helper_dispatch_timer
-      - action: timer.cancel
-        target:
-          entity_id: timer.alphaess_helper_excess_export_timer
-    mode: single
+          entity_id:
+            - timer.alphaess_helper_force_charging_timer
+            - timer.alphaess_helper_force_discharging_timer
+            - timer.alphaess_helper_force_export_timer
+            - timer.alphaess_helper_force_import_timer
+            - timer.alphaess_helper_dispatch_timer
+            - timer.alphaess_helper_excess_export_timer
+    mode: parallel
+    max: 10
+    max_exceeded: silent
 
 # VPP Mode turned on: release every helper and timer, then write the neutral block if a dispatch helper was on
   - id: "AlphaESS_VPP_Mode_On"
