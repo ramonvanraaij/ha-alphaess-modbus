@@ -27,7 +27,7 @@ This release is the result of close collaboration with Axel Koegler, whose [Alph
 - A mode that your own automation starts the moment another mode ends now keeps running, no matter how the other one ended: you switched it off, its timer ran out or it reached its cutoff SoC. The reset used to turn every mode off, also the one that had just started. Sometimes the inverter then kept running that mode until its duration ended, sometimes it never started it at all. Now a finished timer or a reached cutoff ends only its own mode, and the stop always goes first.
 - A mode that you turn off again within 2 seconds, while it waits for the mode before it to stop, no longer starts on the inverter anyway.
 - Manual Dispatch no longer starts again when you switch it off within 2 seconds of selecting another dispatch mode.
-- Force Charging and Force Discharging no longer end right after they started because the battery had been idle just before. When the battery turns idle in the first 15 seconds of a mode, the mode now ends 20 seconds later, and only if the battery is still idle then.
+- Force Charging and Force Discharging no longer end right after they started because the battery had been idle just before. When the battery is reported idle in the first 15 seconds of a mode, the mode now ends 20 seconds later, and only if the battery is still idle then.
 - Turning on VPP Mode at the very moment a mode writes to the inverter no longer leaves the timer of that mode running.
 
 ## [12.0.0] - 2026-12-29
