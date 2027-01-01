@@ -11,8 +11,14 @@ follow Semantic Versioning.
 
 ## [Unreleased]
 
+### Changed
+
+- Switching on Force Export, Force Import, Peak Shaving or Excess Export now turns the other modes off at once, as Force Charging, Force Discharging and Manual Dispatch already did. They used to wait for the next change of the house load or the PV production, and if the mode that was still running reacted to that change first, it turned the new one off again. A new automation, `automation.alphaess_mode_takeover`, does this.
+
 ### Fixed
 
+- Switching on Excess Export while another mode charges from the grid no longer leaves that other mode on with the inverter already stopped. Excess Export paused right away because of the grid import, and never got to turning the other mode off.
+- Force Export and Force Import no longer run a few seconds too long when they start right after another mode ended. The end of that other mode could cancel their timer, which then started again at their next write.
 - The Dispatch Reset button now only responds when you press it. Giving it another name or icon, disabling or removing it, or adding it back used to write a stop to the inverter too, also with VPP Mode on.
 
 ## [13.0.0] - 2027-01-01

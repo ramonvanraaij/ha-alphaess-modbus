@@ -5313,6 +5313,35 @@ automation:
 #-------------------------------------------------------------------------------------------------------------------------------#
 #-------------------------------------------------------------------------------------------------------------------------------#
 
+# A mode that follows the house load or the PV production starts at the next change of it. The other modes go off the moment its
+# switch goes on, so the one that still runs cannot react to that change first and turn the new one off
+  - id: "AlphaESS_Mode_Takeover"
+    alias: AlphaESS Mode Takeover
+    triggers:
+      - trigger: state
+        entity_id:
+          - input_boolean.alphaess_helper_force_export
+          - input_boolean.alphaess_helper_force_import
+          - input_boolean.alphaess_helper_peak_shaving
+          - input_boolean.alphaess_helper_excess_export
+        to: "on"
+    actions:
+      # Switched off again while this run waited for the one before it: leave the others alone
+      - condition: template
+        value_template: "{{ is_state(trigger.entity_id, 'on') }}"
+      - action: input_boolean.turn_off
+        target:
+          entity_id: >-
+            {{ ['input_boolean.alphaess_helper_force_charging',
+                'input_boolean.alphaess_helper_force_discharging',
+                'input_boolean.alphaess_helper_force_export',
+                'input_boolean.alphaess_helper_force_import',
+                'input_boolean.alphaess_helper_dispatch',
+                'input_boolean.alphaess_helper_excess_export',
+                'input_boolean.alphaess_helper_peak_shaving'] | select('is_state', 'on') | reject('eq', trigger.entity_id) | list }}
+    mode: queued
+    max: 10
+
 # Reset Dispatch
 # With VPP Mode on, this automation writes the registers only for the Dispatch Reset button
   - id: "AlphaESS_Dispatch_Reset"
@@ -5403,6 +5432,16 @@ automation:
                       'input_boolean.alphaess_helper_excess_export',
                       'input_boolean.alphaess_helper_peak_shaving'] | select('is_state', 'on') | list }}
                 {% endif %}
+        # The mode that was switched off loses its timer now: when it is switched on again right away, the cancel at the end
+        # no longer touches it. Peak Shaving has no timer
+        else:
+          - if:
+              - condition: template
+                value_template: "{{ trigger.entity_id != 'input_boolean.alphaess_helper_peak_shaving' }}"
+            then:
+              - action: timer.cancel
+                target:
+                  entity_id: "{{ trigger.entity_id | replace('input_boolean.', 'timer.') }}_timer"
       - if:
           - condition: or
             conditions:
@@ -5445,15 +5484,17 @@ automation:
           - action: input_boolean.turn_off
             target:
               entity_id: input_boolean.alphaess_helper_peak_shaving_pause
+      # A start that was still being written when its mode went off starts its timer after that, so cancel once more. A mode
+      # that is on keeps its timer: it can have started while the stop was being written
       - action: timer.cancel
         target:
-          entity_id:
-            - timer.alphaess_helper_force_charging_timer
-            - timer.alphaess_helper_force_discharging_timer
-            - timer.alphaess_helper_force_export_timer
-            - timer.alphaess_helper_force_import_timer
-            - timer.alphaess_helper_dispatch_timer
-            - timer.alphaess_helper_excess_export_timer
+          entity_id: >-
+            {% set off = namespace(timers=[]) %}
+            {% for mode in ['force_charging', 'force_discharging', 'force_export', 'force_import', 'dispatch', 'excess_export']
+               if not is_state('input_boolean.alphaess_helper_' ~ mode, 'on') %}
+              {% set off.timers = off.timers + ['timer.alphaess_helper_' ~ mode ~ '_timer'] %}
+            {% endfor %}
+            {{ off.timers }}
     mode: parallel
     max: 10
     max_exceeded: silent
