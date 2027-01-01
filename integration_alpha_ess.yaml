@@ -4978,8 +4978,8 @@ automation:
     variables:
       # The modes that end now. An idle battery ends Force Charging and Force Discharging at any SoC, and Force Import and
       # Force Export when they are within 2% of their cutoff. It counts only for a mode that has been on for 15 seconds: the
-      # sensor turns on after 10 idle seconds, and those can belong to the mode before this one. At or past its cutoff a mode
-      # always ends
+      # sensor turns on after 10 idle seconds, and those can belong to the mode before this one. With its Hold off, a mode at
+      # or past its cutoff always ends; with Hold on, nothing here ends it
       ended: >-
         {% set soc = states('sensor.alphaess_soc_battery') | float(-1) %}
         {% set ns = namespace(modes=[]) %}
