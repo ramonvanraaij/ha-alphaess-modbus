@@ -5369,6 +5369,27 @@ automation:
           entity_id: timer.alphaess_helper_excess_export_timer
         id: timer
     actions:
+      # The switches go off before the stop is written: a mode that follows the load reacts to it as long as its switch is on,
+      # and would turn off a mode that has just started. A finished timer ends its own mode. Every other trigger, and a run by
+      # hand (no trigger id), ends every mode that is on
+      - if:
+          - condition: template
+            value_template: "{{ trigger.id is not defined or trigger.id != 'switch_off' }}"
+        then:
+          - action: input_boolean.turn_off
+            target:
+              entity_id: >-
+                {% if trigger.id == 'timer' %}
+                  {{ [trigger.event.data.entity_id | replace('timer.', 'input_boolean.') | replace('_timer', '')] }}
+                {% else %}
+                  {{ ['input_boolean.alphaess_helper_force_charging',
+                      'input_boolean.alphaess_helper_force_discharging',
+                      'input_boolean.alphaess_helper_force_export',
+                      'input_boolean.alphaess_helper_force_import',
+                      'input_boolean.alphaess_helper_dispatch',
+                      'input_boolean.alphaess_helper_excess_export',
+                      'input_boolean.alphaess_helper_peak_shaving'] | select('is_state', 'on') | list }}
+                {% endif %}
       - if:
           - condition: or
             conditions:
@@ -5395,25 +5416,6 @@ automation:
                 - 90
                 - 255 # Flow Direction
                 - 0   # PV Switch
-      # A finished timer ends its own mode. Every other trigger, and a run by hand (no trigger id), ends every mode that is on
-      - if:
-          - condition: template
-            value_template: "{{ trigger.id is not defined or trigger.id != 'switch_off' }}"
-        then:
-          - action: input_boolean.turn_off
-            target:
-              entity_id: >-
-                {% if trigger.id == 'timer' %}
-                  {{ [trigger.event.data.entity_id | replace('timer.', 'input_boolean.') | replace('_timer', '')] }}
-                {% else %}
-                  {{ ['input_boolean.alphaess_helper_force_charging',
-                      'input_boolean.alphaess_helper_force_discharging',
-                      'input_boolean.alphaess_helper_force_export',
-                      'input_boolean.alphaess_helper_force_import',
-                      'input_boolean.alphaess_helper_dispatch',
-                      'input_boolean.alphaess_helper_excess_export',
-                      'input_boolean.alphaess_helper_peak_shaving'] | select('is_state', 'on') | list }}
-                {% endif %}
       - if:
           - condition: state
             entity_id: input_boolean.alphaess_helper_excess_export
