@@ -4766,6 +4766,10 @@ automation:
           entity_id: timer.alphaess_helper_dispatch_timer
       - delay:
           seconds: 2
+      # Dispatch was switched off, or VPP Mode turned on, while this waited: write nothing
+      - condition: state
+        entity_id: input_boolean.alphaess_helper_dispatch
+        state: "on"
       - action: modbus.write_register
         data:
           hub: modbuspvsystem
