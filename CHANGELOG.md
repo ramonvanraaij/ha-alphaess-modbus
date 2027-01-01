@@ -11,6 +11,10 @@ follow Semantic Versioning.
 
 ## [Unreleased]
 
+### Fixed
+
+- The Dispatch Reset button now only responds when you press it. Giving it another name or icon, disabling or removing it, or adding it back used to write a stop to the inverter too, also with VPP Mode on.
+
 ## [13.0.0] - 2027-01-01
 
 This release is the result of close collaboration with Axel Koegler, whose [AlphaESS package](https://projects.hillviewlodge.ie/alphaess/) this repository started from. Merging the two dispatch resets is his work, and the fixes below came out of testing it.

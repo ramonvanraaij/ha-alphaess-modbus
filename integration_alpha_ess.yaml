@@ -5374,6 +5374,13 @@ automation:
         event_data:
           entity_id: timer.alphaess_helper_excess_export_timer
         id: timer
+    conditions:
+      # Only a press counts: it gives the button a new time as its state. A new name or icon leaves that as it is, a button that
+      # is removed or disabled has no state after the change, and one that is added again has none or "unavailable" before it
+      - condition: template
+        value_template: >-
+          {{ trigger.id != 'button' or (trigger.from_state is not none and trigger.to_state is not none
+             and trigger.from_state.state not in ['unavailable', trigger.to_state.state]) }}
     actions:
       # The switches go off before the stop is written: a mode that follows the load reacts to it as long as its switch is on,
       # and would turn off a mode that has just started. A finished timer ends its own mode, a switch that goes off leaves the
